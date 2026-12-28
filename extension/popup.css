@@ -119,7 +119,6 @@ body {
 .perf-row span {
   width: 13px;
   height: 8px;
-  border-radius: 2px;
   background: var(--darkroom);
   box-shadow: inset 0 0 0 1px rgba(233, 229, 220, 0.09);
   flex: 0 0 auto;
@@ -141,7 +140,6 @@ body {
 
 .scroll::-webkit-scrollbar-thumb {
   background: rgba(233, 229, 220, 0.14);
-  border-radius: 99px;
 }
 
 .section-rule {
@@ -240,7 +238,7 @@ body {
 .plate {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   background: #000;
   overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(233, 229, 220, 0.1);
@@ -252,7 +250,6 @@ body {
   object-fit: cover;
   object-position: top;
   display: block;
-  filter: grayscale(0.35) contrast(1.06);
 }
 
 .plate-empty {
@@ -374,6 +371,46 @@ textarea.field {
   padding-bottom: 5px;
   font-size: 11px;
   cursor: pointer;
+}
+
+/* The open list is themed too, not only the closed field. */
+.filed-select,
+.filed-select::picker(select) {
+  appearance: base-select;
+}
+
+.filed-select::picker(select) {
+  max-height: 180px;
+  padding: 1px;
+  border: 0;
+  background: var(--darkroom);
+  box-shadow: inset 0 0 0 1px rgba(233, 229, 220, 0.16);
+}
+
+.filed-select::picker-icon {
+  font-size: 8px;
+  color: var(--silver-dim);
+}
+
+.filed-select option {
+  min-height: 0;
+  padding: 6px 9px;
+  color: var(--silver);
+  background: var(--darkroom);
+}
+
+.filed-select option::checkmark {
+  display: none;
+}
+
+.filed-select option:hover,
+.filed-select option:focus {
+  color: var(--print-cream);
+  background: rgba(233, 229, 220, 0.07);
+}
+
+.filed-select option:checked {
+  color: var(--grease-lit);
 }
 
 /* The folder a frame was filed into, set off from the host by a thin divider. */

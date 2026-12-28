@@ -13,19 +13,20 @@ import { getConfig } from "./lib/config"
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "quick-capture") return
 
+  try {
+    await quickCapture()
+  } catch {
+    // There is no popup to show anything in, so the badge is all there is.
+    await flashBadge("x", "#cc352c")
+  }
+})
+
+async function quickCapture() {
   const config = await getConfig()
-  if (!config) {
-    await flashBadge("x", "#cc352c")
-    return
-  }
+  const tab = config ? await getActiveTab() : null
+  if (!config || !tab) return flashBadge("x", "#cc352c")
 
-  const tab = await getActiveTab()
-  if (!tab) {
-    await flashBadge("x", "#cc352c")
-    return
-  }
-
-  const [screenshot, folderId] = await Promise.all([grabScreenshot(tab.windowId), lastFolder()])
+  const [screenshot, folderId] = await Promise.all([grabScreenshot(tab), lastFolder()])
 
   const result = await saveCapture(config, {
     url: tab.url,
@@ -37,9 +38,11 @@ chrome.commands.onCommand.addListener(async (command) => {
     folderId
   })
 
-  if (result.ok) await flashBadge(result.updated ? "+" : "1", "#4c6b3c")
-  else await flashBadge("x", "#cc352c")
-})
+  if (!result.ok) return flashBadge("x", "#cc352c")
+  // Saved, but without its picture.
+  if (result.warning) return flashBadge("!", "#8a6d1f")
+  return flashBadge(result.updated ? "+" : "1", "#4c6b3c")
+}
 
 async function flashBadge(text: string, color: string) {
   await chrome.action.setBadgeBackgroundColor({ color })

@@ -34,8 +34,9 @@ export async function testConnection(config: Config): Promise<ConnectionCheck> {
   let response: Response
 
   try {
-    response = await fetch(`${config.siteUrl.replace(/\/$/, "")}/api/folders`, {
-      headers: { authorization: `Bearer ${config.token}` }
+    response = await fetch(`${config.siteUrl}/api/folders`, {
+      headers: { authorization: `Bearer ${config.token}` },
+      signal: AbortSignal.timeout(15_000)
     })
   } catch {
     return { ok: false, error: "Could not reach that address. Check the url and that the site is running." }
@@ -45,6 +46,12 @@ export async function testConnection(config: Config): Promise<ConnectionCheck> {
     return { ok: false, error: "That token was not accepted. Copy it again from Settings on the site." }
   }
   if (!response.ok) return { ok: false, error: `The site responded with ${response.status}.` }
+
+  // Plenty of addresses answer 200 with a web page, which is not a Bento.
+  const data = (await response.json().catch(() => null)) as { folders?: unknown } | null
+  if (!Array.isArray(data?.folders)) {
+    return { ok: false, error: "That address answered, but not like a Bento site." }
+  }
 
   return { ok: true }
 }

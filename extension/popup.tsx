@@ -169,7 +169,17 @@ function Connect({
     setBusy(true)
     setError(null)
 
-    const config: Config = { siteUrl: siteUrl.trim().replace(/\/$/, ""), token: token.trim() }
+    let origin: string
+    try {
+      // Pasting the address of the sheet itself is the common slip.
+      origin = new URL(siteUrl.trim()).origin
+    } catch {
+      setError("That is not a web address.")
+      setBusy(false)
+      return
+    }
+
+    const config: Config = { siteUrl: origin, token: token.trim() }
     const result = await testConnection(config)
 
     if (result.ok) {
@@ -250,6 +260,8 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
   const [tabChecked, setTabChecked] = useState(false)
   const [shot, setShot] = useState<Blob | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  // Capture waits for this, or the frame is saved before its picture exists.
+  const [developing, setDeveloping] = useState(true)
 
   const [tags, setTags] = useState("")
   const [notes, setNotes] = useState("")
@@ -292,7 +304,7 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
       setTabChecked(true)
 
       if (activeTab) {
-        const blob = await grabScreenshot(activeTab.windowId)
+        const blob = await grabScreenshot(activeTab)
         if (!active) return
 
         if (blob) {
@@ -301,6 +313,7 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
           setShot(blob)
           setPreview(url)
         }
+        setDeveloping(false)
       }
 
       const [rows, remembered] = await Promise.all([listFolders(config), lastFolder()])
@@ -337,7 +350,8 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
     })
 
     if (result.ok) {
-      setSaved(result.updated ? "Frame updated." : "Frame exposed.")
+      const done = result.updated ? "Frame updated." : "Frame exposed."
+      setSaved(result.warning ? `${done} No picture: ${result.warning}` : `${done} Closing.`)
       setTags("")
       setNotes("")
 
@@ -366,13 +380,13 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
        * notice used to render below the live frame where a full popup put it
        * under the fold.
        *
-       * Only on success. A failure keeps the popup open with the error and
-       * with whatever was typed into the tags and the note still there.
+       * Only on a clean success. A failure, or a frame saved without its
+       * picture, keeps the popup open so the reason can be read.
        *
        * The keyboard shortcut path is not involved. It runs in the background
        * worker with no popup open and answers with a badge instead.
        */
-      setTimeout(() => window.close(), CLOSE_AFTER_MS)
+      if (!result.warning) setTimeout(() => window.close(), CLOSE_AFTER_MS)
       return
     }
 
@@ -417,7 +431,7 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
                 <img src={preview} alt="" />
               ) : (
                 <div className="plate plate-empty" style={{ boxShadow: "none" }}>
-                  No exposure
+                  {developing ? "Developing" : "No exposure"}
                 </div>
               )}
             </div>
@@ -473,8 +487,8 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
               />
             </div>
 
-            <button className="shutter" onClick={expose} disabled={saving}>
-              {saving ? "Exposing" : "Capture"}
+            <button className="shutter" onClick={expose} disabled={saving || developing}>
+              {saving ? "Exposing" : developing ? "Developing" : "Capture"}
             </button>
 
             {/* Inside the frame, under the button that caused it. The one at
@@ -482,7 +496,7 @@ function Darkroom({ config, onEditSettings }: { config: Config; onEditSettings: 
                 popup, and this one has to be read before the window closes. */}
             {saved ? (
               <div className="notice notice-ok framed" role="status">
-                {saved} Closing.
+                {saved}
               </div>
             ) : null}
           </div>
@@ -536,6 +550,7 @@ function StripFrame({
   folderName: string | null
   onToggle: () => void
 }) {
+  const [dead, setDead] = useState(false)
   const host = hostnameOf(bookmark.url)
   const stamp = bookmark.created_at.slice(0, 10)
 
@@ -547,9 +562,9 @@ function StripFrame({
       </div>
 
       <div className="strip-item">
-        {bookmark.screenshot_url ? (
+        {bookmark.screenshot_url && !dead ? (
           <div className="plate plate-small">
-            <img src={bookmark.screenshot_url} alt="" loading="lazy" />
+            <img src={bookmark.screenshot_url} alt="" loading="lazy" onError={() => setDead(true)} />
           </div>
         ) : (
           <div className="plate plate-small plate-empty">n/a</div>

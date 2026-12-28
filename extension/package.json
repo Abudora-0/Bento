@@ -1,7 +1,7 @@
 {
   "name": "bento-extension",
   "displayName": "Bento",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Capture the tab you are looking at onto a contact sheet, and into your Bento tray.",
   "author": "Bento",
@@ -31,6 +31,7 @@
     "name": "Bento",
     "permissions": [
       "activeTab",
+      "scripting",
       "tabs",
       "storage"
     ],

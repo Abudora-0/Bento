@@ -26,37 +26,88 @@ export async function getActiveTab(): Promise<ActiveTab | null> {
   }
 }
 
-/**
- * Grabs the visible part of the tab and shrinks it to something worth storing.
- * Contact sheet frames are small, a 640px wide JPEG is more than enough.
- */
-export async function grabScreenshot(windowId: number): Promise<Blob | null> {
-  let dataUrl: string
+/** Wide enough to stay sharp in the biggest frame on a high density screen. */
+const TARGET_WIDTH = 1280
+const CAPTURE_ATTEMPTS = 3
 
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+/**
+ * Jumps to the top for the shot, so the frame holds the page's headline rather
+ * than whatever paragraph was being read. The page puts its own scroll back,
+ * which still happens if the popup is closed halfway through.
+ */
+async function showTopOfPage(tabId: number): Promise<void> {
   try {
-    dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "jpeg", quality: 82 })
+    const [injected] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const { scrollX, scrollY } = window
+        if (scrollY === 0) return false
+
+        window.scrollTo({ top: 0, left: scrollX, behavior: "instant" })
+        setTimeout(() => window.scrollTo({ top: scrollY, left: scrollX, behavior: "instant" }), 1200)
+        return true
+      }
+    })
+
+    // Time for sticky headers and lazy images to settle at the top.
+    if (injected?.result) await wait(350)
   } catch {
-    // No activeTab grant for this page, a protected page, or a background window.
-    return null
+    // Some pages refuse scripts, the PDF viewer for one. Shoot what is there.
+  }
+}
+
+/** Chrome allows two captures a second and refuses while a tab is being dragged. */
+async function captureWithRetry(windowId: number): Promise<string | null> {
+  for (let attempt = 1; attempt <= CAPTURE_ATTEMPTS; attempt++) {
+    try {
+      const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "jpeg", quality: 92 })
+      if (dataUrl) return dataUrl
+    } catch {
+      // Tried again below. A page that is off limits fails every time.
+    }
+
+    if (attempt < CAPTURE_ATTEMPTS) await wait(300 * attempt)
   }
 
-  if (!dataUrl) return null
+  return null
+}
 
+async function shrink(source: Blob): Promise<Blob> {
+  const image = await createImageBitmap(source)
+
+  const width = Math.min(TARGET_WIDTH, image.width)
+  const height = Math.round(image.height * (width / image.width))
+
+  const canvas = new OffscreenCanvas(width, height)
+  const context = canvas.getContext("2d")
+  if (!context) return source
+
+  context.imageSmoothingQuality = "high"
+  context.drawImage(image, 0, 0, width, height)
+  image.close()
+
+  return canvas.convertToBlob({ type: "image/jpeg", quality: 0.86 })
+}
+
+/** The top of the page in this tab, or null when it cannot be photographed. */
+export async function grabScreenshot({ id, windowId }: ActiveTab): Promise<Blob | null> {
   try {
-    const source = await createImageBitmap(await (await fetch(dataUrl)).blob())
+    await showTopOfPage(id)
 
-    const targetWidth = Math.min(640, source.width)
-    const scale = targetWidth / source.width
-    const targetHeight = Math.round(source.height * scale)
+    const dataUrl = await captureWithRetry(windowId)
+    if (!dataUrl) return null
 
-    const canvas = new OffscreenCanvas(targetWidth, targetHeight)
-    const context = canvas.getContext("2d")
-    if (!context) return null
+    // captureVisibleTab shoots whatever is in front, which may no longer be
+    // the page being saved.
+    const [front] = await chrome.tabs.query({ active: true, windowId })
+    if (front?.id !== id) return null
 
-    context.drawImage(source, 0, 0, targetWidth, targetHeight)
-    source.close()
+    const full = await (await fetch(dataUrl)).blob()
 
-    return await canvas.convertToBlob({ type: "image/jpeg", quality: 0.72 })
+    // An oversized picture is still better than none.
+    return await shrink(full).catch(() => full)
   } catch {
     return null
   }
