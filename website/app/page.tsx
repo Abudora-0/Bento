@@ -221,7 +221,7 @@ export default function Landing() {
                 { label: "Source", href: REPO_URL },
                 { label: "Releases", href: `${REPO_URL}/releases` },
                 { label: "Privacy", href: `${REPO_URL}#privacy` },
-                { label: "MIT licence", href: `${REPO_URL}/blob/main/LICENSE` }
+                { label: "Licence", href: `${REPO_URL}/blob/main/LICENSE` }
               ].map((link) => (
                 <li key={link.label}>
                   <a href={link.href} target="_blank" rel="noreferrer" className="footer-link">
@@ -255,7 +255,7 @@ export default function Landing() {
         </div>
 
         <div className="mt-9 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4 shadow-[inset_0_1px_0_var(--line-frame)]">
-          <span className="frame-stamp">Bento 400, roll 01, MIT</span>
+          <span className="frame-stamp">Bento 400, roll 01</span>
           <span className="flex items-center gap-2 frame-stamp" aria-hidden>
             <span>24</span>
             <span className="text-grease">&#9656;</span>

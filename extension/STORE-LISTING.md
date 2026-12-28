@@ -69,7 +69,7 @@ Permissions
 
 activeTab, scripting, tabs and storage, and no host permissions. It reads the tab only when you open the popup or press the shortcut, and sends nothing until you capture.
 
-Open source under the MIT licence at github.com/Abudora-0/Bento
+Source code at github.com/Abudora-0/Bento
 ```
 
 **Category**

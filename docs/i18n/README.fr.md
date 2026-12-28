@@ -93,4 +93,4 @@ Sur Vercel, réglez **Root Directory** sur `website`, connectez un stockage **Bl
 
 ## Licence
 
-MIT: [LICENSE](../../LICENSE)
+© 2026 Muhammad Abdullah. Tous droits réservés. Vous pouvez lire le code et l'exécuter pour votre usage personnel. Le publier ou le vendre demande une autorisation écrite. Voir [LICENSE](../../LICENSE).

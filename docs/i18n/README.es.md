@@ -93,4 +93,4 @@ En Vercel, pon **Root Directory** en `website`, conecta un almacén **Blob** (ah
 
 ## Licencia
 
-MIT: [LICENSE](../../LICENSE)
+© 2026 Muhammad Abdullah. Todos los derechos reservados. Puedes leer el código y ejecutarlo para tu uso personal. Para publicarlo o venderlo necesitas permiso por escrito. Consulta [LICENSE](../../LICENSE).

@@ -9,7 +9,7 @@ A contact sheet for everything you save.
 English · [اردو](docs/i18n/README.ur.md) · [हिन्दी](docs/i18n/README.hi.md) · [简体中文](docs/i18n/README.zh-CN.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [العربية](docs/i18n/README.ar.md)
 
 [![CI](https://github.com/Abudora-0/Bento/actions/workflows/ci.yml/badge.svg)](https://github.com/Abudora-0/Bento/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-c9a24a.svg)](LICENSE)
+[![License: all rights reserved](https://img.shields.io/badge/License-All_rights_reserved-c9a24a.svg)](LICENSE)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-0d0d0e.svg?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Turso](https://img.shields.io/badge/Turso-libSQL-4ff8d2.svg?logo=turso&logoColor=black)](https://turso.tech)
@@ -364,4 +364,4 @@ If you use someone else's deployment, all of this applies to them, and they can 
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+© 2026 Muhammad Abdullah. All rights reserved. You may read the code and run it for your own use. Publishing or selling it needs written permission. See [LICENSE](LICENSE).
