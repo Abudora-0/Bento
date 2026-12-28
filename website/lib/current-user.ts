@@ -1,4 +1,5 @@
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 
 import { findUserById, type User } from "./db/users.ts"
 import { SESSION_COOKIE, readSession } from "./session.ts"
@@ -30,5 +31,17 @@ export async function currentUser(): Promise<User | null> {
 export async function requireUser(): Promise<User> {
   const user = await currentUser()
   if (!user) throw new Error("Not signed in.")
+  return user
+}
+
+/**
+ * For pages. A cookie can be validly signed and still name nobody, once an
+ * account is removed or the database is rebuilt. Throwing there leaves the
+ * browser stuck on an error page, so send it to the lock, where middleware
+ * drops the cookie.
+ */
+export async function requirePageUser(): Promise<User> {
+  const user = await currentUser()
+  if (!user) redirect("/lock?gone=1")
   return user
 }

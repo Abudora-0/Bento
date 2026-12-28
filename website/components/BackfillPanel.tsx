@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { backfillShareImages } from "~/app/(dashboard)/actions"
 import type { ImageCursor } from "~/lib/db/bookmarks"
+import { settle } from "~/lib/settle"
 
 /**
  * Finds pictures for bookmarks that arrived without one.
@@ -34,7 +35,7 @@ export function BackfillPanel({ missing }: { missing: number }) {
     setState({ at: "running", looked, found })
 
     for (;;) {
-      const result: Awaited<ReturnType<typeof backfillShareImages>> = await backfillShareImages(cursor)
+      const result: Awaited<ReturnType<typeof backfillShareImages>> = await settle(backfillShareImages(cursor))
 
       if (!result.ok) {
         setError(result.error)

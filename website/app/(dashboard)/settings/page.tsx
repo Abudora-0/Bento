@@ -5,7 +5,7 @@ import { ApiTokenPanel } from "~/components/ApiTokenPanel"
 import { BackfillPanel } from "~/components/BackfillPanel"
 import { GetExtension } from "~/components/GetExtension"
 import { ImportPanel } from "~/components/ImportPanel"
-import { requireUser } from "~/lib/current-user"
+import { requirePageUser } from "~/lib/current-user"
 import { countBookmarks, countBookmarksWithoutImage } from "~/lib/db/bookmarks"
 import { isoDate } from "~/lib/format"
 
@@ -27,7 +27,7 @@ const SECTIONS = [
 ]
 
 export default async function SettingsPage() {
-  const user = await requireUser()
+  const user = await requirePageUser()
 
   /*
    * Both at once. These were two sequential awaits, which against a database

@@ -4,8 +4,8 @@
  * Both surfaces show a contact sheet before you have signed in, so neither can
  * use your own captures. They used to show empty frames instead, which is a
  * strange thing for a product whose whole premise is that a saved page has a
- * picture. These are genuine captures of real pages, taken the way the
- * extension takes one: the visible area of a desktop sized tab.
+ * picture. These are genuine captures of real pages, each cropped to the part
+ * that identifies it: the headline and what sits around it.
  *
  * Committed rather than generated at build time, because the landing page is
  * prerendered static and has to work with no browser anywhere near it.
@@ -23,41 +23,31 @@ import puppeteer from "puppeteer-core"
 const OUT = resolve(process.cwd(), "public/sheet")
 
 /*
- * A desktop layout, then halved on the way out.
+ * A narrow desktop layout, so headlines stay large once the picture is shrunk
+ * into a frame, and a 16:10 clip to match the box PrintFrame draws.
  *
- * deviceScaleFactor does the downscaling for us: the page still lays out at
- * 1280 wide, so nothing renders its mobile layout, and the file lands at
- * 640x400. The largest cell either surface draws is about 390px across, so
- * that is still enough for a retina screen, and it keeps ten committed images
- * to roughly a third of a megabyte.
+ * The clip is 1000 css pixels wide and comes out 800x500, which is still sharp
+ * on a retina screen in a frame about 300px across.
  */
-const VIEWPORT = { width: 1280, height: 800, deviceScaleFactor: 0.5 }
-const QUALITY = 60
+const VIEWPORT = { width: 1000, height: 800, deviceScaleFactor: 0.8 }
+const CLIP = { width: 1000, height: 625 }
+const QUALITY = 80
+
+// Where the middle of the headline lands, as a share of the clip height.
+const HEADLINE_AT = 0.45
 
 /*
- * Picked for being genuinely light themed, not for being popular on their
- * own. A marketing homepage that defaults to a dark theme stays dark no
- * matter how the frame around it is tuned, brightness and opacity can only
- * push a picture so far before it stops looking like the page. Several
- * otherwise obvious choices did not make it here for exactly that reason
- * (react.dev, nextjs.org, tailwindcss.com, turso.tech, developer.mozilla.org
- * and getbootstrap.com all render dark regardless of a light colour scheme
- * request), and a few more answered with a Cloudflare bot check instead of a
- * page (npmjs.com, producthunt.com, canva.com, unsplash.com).
- *
- * Also picked for having no dark region anywhere in the captured height, not
- * only at the top. FrameShot centres this tone rather than pinning it to the
- * top, so a page with one dark panel partway down (a code sample, a screenshot
- * embedded in the page, a photograph) can still land in the crop even though
- * the page reads as bright overall.
+ * Picked for having a real hero: a headline somebody can read at frame size.
+ * A few obvious choices answer with a bot check instead of a page (npmjs.com,
+ * producthunt.com, canva.com, unsplash.com).
  */
 const PAGES = [
-  { slug: "pypi", url: "https://pypi.org/" },
-  { slug: "jest", url: "https://jestjs.io/" },
+  { slug: "jest", url: "https://jestjs.io/", top: true },
   { slug: "vue", url: "https://vuejs.org/" },
   { slug: "eslint", url: "https://eslint.org/" },
-  { slug: "sqlite", url: "https://www.sqlite.org/index.html" },
-  { slug: "expressjs", url: "https://expressjs.com/" },
+  { slug: "svelte", url: "https://svelte.dev/" },
+  { slug: "rust", url: "https://www.rust-lang.org/", top: true },
+  { slug: "go", url: "https://go.dev/" },
   { slug: "typescript", url: "https://www.typescriptlang.org/" },
   { slug: "postgresql", url: "https://www.postgresql.org/" }
 ]
@@ -96,17 +86,47 @@ for (const page of PAGES) {
   await tab.setViewport(VIEWPORT)
   // A handful of these sites are light by default only when the OS asks for
   // it. Without this the capture machine's own dark mode would decide.
-  await tab.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }])
+  await tab.emulateMediaFeatures([
+    { name: "prefers-color-scheme", value: "light" },
+    // Stops heroes being photographed halfway through fading in.
+    { name: "prefers-reduced-motion", value: "reduce" }
+  ])
 
   try {
     await tab.goto(page.url, { waitUntil: "networkidle2", timeout: 45000 })
     // Long enough for a hero animation to settle, short enough to stay quick.
     await new Promise((done) => setTimeout(done, 1200))
 
+    // Banners and cookie bars float over the page, and are not the page.
+    await tab.evaluate(() => {
+      for (const el of document.querySelectorAll("body *")) {
+        const { position } = getComputedStyle(el)
+        if ((position === "fixed" || position === "sticky") && el.getBoundingClientRect().top > 100) {
+          el.style.display = "none"
+        }
+      }
+    })
+
+    // The first headline big enough to be one, ignoring hidden ones.
+    const headline = await tab.evaluate(() => {
+      const found = [...document.querySelectorAll("h1, h2")].find((el) => {
+        const box = el.getBoundingClientRect()
+        return box.width > 200 && box.height > 30 && getComputedStyle(el).visibility !== "hidden"
+      })
+      if (!found) return 0
+
+      const box = found.getBoundingClientRect()
+      return box.top + box.height / 2 + window.scrollY
+    })
+
+    // Near the top this clamps to 0, which keeps the logo and nav in the shot.
+    const y = page.top ? 0 : Math.max(0, Math.round(headline - CLIP.height * HEADLINE_AT))
+
     await tab.screenshot({
       path: resolve(OUT, `${page.slug}.jpg`),
       type: "jpeg",
-      quality: QUALITY
+      quality: QUALITY,
+      clip: { x: 0, y, ...CLIP }
     })
 
     taken += 1

@@ -23,6 +23,23 @@ export function corsPreflight(request: Request): Response {
   return new Response(null, { status: 204, headers: corsHeaders(request) })
 }
 
+/**
+ * A thrown error becomes a JSON 500 the extension can read. A bare 500 carries
+ * no CORS headers, so the popup would report it as the site being unreachable.
+ */
+export function guarded<Args extends unknown[]>(
+  handler: (request: Request, ...args: Args) => Promise<Response>
+) {
+  return async (request: Request, ...args: Args) => {
+    try {
+      return await handler(request, ...args)
+    } catch (error) {
+      console.error(error)
+      return corsJson(request, { error: "The site hit a problem saving that. Try again." }, { status: 500 })
+    }
+  }
+}
+
 /** Response.json, with the CORS headers merged in. */
 export function corsJson(request: Request, body: unknown, init: ResponseInit = {}): Response {
   return Response.json(body, { ...init, headers: { ...corsHeaders(request), ...init.headers } })

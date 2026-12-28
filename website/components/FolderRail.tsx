@@ -7,6 +7,7 @@ import { useRef, useState, useTransition } from "react"
 import { createFolder, deleteFolder, renameFolder } from "~/app/(dashboard)/actions"
 import { trayHref } from "~/lib/query"
 import type { Folder } from "~/types/db"
+import { settle } from "~/lib/settle"
 
 /** The roll index. Which part of the sheet you are looking at. */
 export function FolderRail({
@@ -27,7 +28,7 @@ export function FolderRail({
   function onCreate(formData: FormData) {
     setError(null)
     startTransition(async () => {
-      const result = await createFolder(formData)
+      const result = await settle(createFolder(formData))
       if (!result.ok) setError(result.error)
       else formRef.current?.reset()
     })
@@ -102,7 +103,7 @@ export function FolderRail({
                   onClick={() => {
                     setError(null)
                     startTransition(async () => {
-                      const result = await deleteFolder(folder.id)
+                      const result = await settle(deleteFolder(folder.id))
                       if (!result.ok) setError(result.error)
                     })
                   }}
@@ -182,7 +183,7 @@ function RenameRow({
       onSubmit={(event) => {
         event.preventDefault()
         startTransition(async () => {
-          const result = await renameFolder(folder.id, value)
+          const result = await settle(renameFolder(folder.id, value))
           if (!result.ok) onError(result.error)
           onDone()
         })

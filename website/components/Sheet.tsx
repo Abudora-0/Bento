@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 import { bulkUpdate, reorderBookmarks, setShape, setStarred } from "~/app/(dashboard)/actions"
 import { type LayoutKey, compartmentFor, trayGrid } from "~/lib/bento-layout"
 import type { BookmarkWithFolder, Folder } from "~/types/db"
+import { settle } from "~/lib/settle"
 
 import { BookmarkCell } from "./BookmarkCell"
 import { Loupe } from "./Loupe"
@@ -50,6 +51,7 @@ export function Sheet({
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [loupe, setLoupe] = useState(-1)
   const [pending, startTransition] = useTransition()
+  const [bulkError, setBulkError] = useState<string | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
 
   // A new page is a new set of frames, so nothing carries across.
@@ -61,7 +63,7 @@ export function Sheet({
 
   const commitOrder = useCallback((ids: string[]) => {
     startTransition(async () => {
-      await reorderBookmarks(ids)
+      await settle(reorderBookmarks(ids))
     })
   }, [])
 
@@ -173,7 +175,7 @@ export function Sheet({
       } else if (event.key.toLowerCase() === "s") {
         event.preventDefault()
         startTransition(async () => {
-          await setStarred(bookmark.id, !bookmark.starred)
+          await settle(setStarred(bookmark.id, !bookmark.starred))
         })
       } else if (event.key.toLowerCase() === "x") {
         event.preventDefault()
@@ -201,8 +203,10 @@ export function Sheet({
   function runBulk(action: Parameters<typeof bulkUpdate>[1]) {
     const ids = [...selected]
     startTransition(async () => {
-      await bulkUpdate(ids, action)
-      setSelected(new Set())
+      const result = await settle(bulkUpdate(ids, action))
+      // The selection stays on failure, so trying again is one click.
+      setBulkError(result.ok ? null : result.error)
+      if (result.ok) setSelected(new Set())
     })
   }
 
@@ -215,38 +219,40 @@ export function Sheet({
         made: with it on the browser is free to put a frame somewhere other
         than where it was dropped, so what gets saved is not what is on screen.
       */}
-      <div
-        ref={gridRef}
-        key={page}
-        className={`animate-advance ${trayGrid(arranging)}`}
-        onPointerMove={arranging ? arrange.onPointerMove : undefined}
-        onPointerUp={arranging ? arrange.onPointerUp : undefined}
-        onPointerCancel={arranging ? arrange.onPointerUp : undefined}
-      >
-        {shown.map((bookmark, index) => {
-          const shape = compartmentFor(index, bookmark.shape, layout)
-          return (
-            <BookmarkCell
-              key={bookmark.id}
-              bookmark={bookmark}
-              folders={folders}
-              className={shape.className}
-              tall={shape.tall}
-              wide={shape.wide}
-              frame={from + index + 1}
-              index={index}
-              cursored={index === cursor}
-              selected={selected.has(bookmark.id)}
-              selecting={selected.size > 0}
-              onSelect={() => toggleSelected(bookmark.id)}
-              onLoupe={() => setLoupe(index)}
-              arranging={arranging}
-              dragging={arrange.draggingId === bookmark.id}
-              onGrab={(event) => arrange.onPointerDown(event, index)}
-              onShape={(next) => startTransition(async () => void (await setShape(bookmark.id, next)))}
-            />
-          )
-        })}
+      <div className="@container">
+        <div
+          ref={gridRef}
+          key={page}
+          className={`animate-advance ${trayGrid(arranging, layout)}`}
+          onPointerMove={arranging ? arrange.onPointerMove : undefined}
+          onPointerUp={arranging ? arrange.onPointerUp : undefined}
+          onPointerCancel={arranging ? arrange.onPointerUp : undefined}
+        >
+          {shown.map((bookmark, index) => {
+            const shape = compartmentFor(index, bookmark.shape, layout)
+            return (
+              <BookmarkCell
+                key={bookmark.id}
+                bookmark={bookmark}
+                folders={folders}
+                className={shape.className}
+                tall={shape.tall}
+                wide={shape.wide}
+                frame={from + index + 1}
+                index={index}
+                cursored={index === cursor}
+                selected={selected.has(bookmark.id)}
+                selecting={selected.size > 0}
+                onSelect={() => toggleSelected(bookmark.id)}
+                onLoupe={() => setLoupe(index)}
+                arranging={arranging}
+                dragging={arrange.draggingId === bookmark.id}
+                onGrab={(event) => arrange.onPointerDown(event, index)}
+                onShape={(next) => startTransition(async () => void (await settle(setShape(bookmark.id, next))))}
+              />
+            )
+          })}
+        </div>
       </div>
 
       {selected.size > 0 ? (
@@ -254,6 +260,7 @@ export function Sheet({
           count={selected.size}
           folders={folders}
           pending={pending}
+          error={bulkError}
           onStar={(starred) => runBulk({ kind: "star", starred })}
           onFile={(folderId) => runBulk({ kind: "file", folderId })}
           onDelete={() => runBulk({ kind: "delete" })}
@@ -279,6 +286,7 @@ function BulkBar({
   count,
   folders,
   pending,
+  error,
   onStar,
   onFile,
   onDelete,
@@ -287,6 +295,7 @@ function BulkBar({
   count: number
   folders: Folder[]
   pending: boolean
+  error: string | null
   onStar: (starred: boolean) => void
   onFile: (folderId: string | null) => void
   onDelete: () => void
@@ -305,6 +314,12 @@ function BulkBar({
         <span className="px-1 text-[10px] uppercase tracking-[0.16em] text-print tabular-nums">
           {count} selected
         </span>
+
+        {error ? (
+          <span role="alert" className="text-[10.5px] text-grease-lit">
+            {error}
+          </span>
+        ) : null}
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button type="button" className="ghost-btn" disabled={pending} onClick={() => onStar(true)}>

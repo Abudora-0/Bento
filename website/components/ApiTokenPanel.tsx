@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 
 import { regenerateToken } from "~/app/(dashboard)/settings/actions"
+import { settle } from "~/lib/settle"
 
 /**
  * The token the extension uses.
@@ -31,7 +32,7 @@ export function ApiTokenPanel({ initialToken }: { initialToken: string }) {
   function regenerate() {
     setError(null)
     startTransition(async () => {
-      const result = await regenerateToken()
+      const result = await settle(regenerateToken())
       if (result.ok) {
         setToken(result.token)
         setConfirming(false)

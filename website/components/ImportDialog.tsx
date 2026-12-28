@@ -5,6 +5,7 @@ import { useRef, useState } from "react"
 
 import { importChunk } from "~/app/(dashboard)/actions"
 import { IMPORT_CHUNK, parseNetscapeBookmarks, type ParseResult } from "~/lib/netscape"
+import { settle } from "~/lib/settle"
 
 import { Modal, ModalHeader } from "./Modal"
 
@@ -67,7 +68,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 
     for (let i = 0; i < items.length; i += IMPORT_CHUNK) {
       const chunk = items.slice(i, i + IMPORT_CHUNK)
-      const outcome = await importChunk(chunk)
+      const outcome = await settle(importChunk(chunk))
 
       if (!outcome.ok) {
         setError(`${outcome.error} ${added + alreadyHad} of ${items.length} were saved before it stopped.`)

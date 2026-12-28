@@ -20,6 +20,15 @@ export type ActionResult = { ok: true } | { ok: false; error: string }
  * rather than from anything the caller sent.
  */
 
+/** A database that cannot be reached is an answer for the form, not a crashed page. */
+async function attempt<T>(run: () => Promise<T>): Promise<T | { ok: false; error: string }> {
+  try {
+    return await run()
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Something went wrong." }
+  }
+}
+
 function refresh() {
   revalidatePath("/app")
 }
@@ -258,41 +267,47 @@ export async function setShape(id: string, shape: Shape | null): Promise<ActionR
 /* -------------------------------------------------------------------------- */
 
 export async function createFolder(formData: FormData): Promise<ActionResult> {
-  const user = await requireUser()
+  return attempt<ActionResult>(async () => {
+    const user = await requireUser()
 
-  const name = String(formData.get("name") ?? "").trim().slice(0, 60)
-  if (!name) return { ok: false, error: "Give the folder a name." }
+    const name = String(formData.get("name") ?? "").trim().slice(0, 60)
+    if (!name) return { ok: false, error: "Give the folder a name." }
 
-  const result = await folders.createFolder(user.id, name)
-  if (!result.ok) return result
+    const result = await folders.createFolder(user.id, name)
+    if (!result.ok) return result
 
-  refresh()
-  return { ok: true }
+    refresh()
+    return { ok: true }
+  })
 }
 
 export async function renameFolder(id: string, name: string): Promise<ActionResult> {
-  const user = await requireUser()
+  return attempt<ActionResult>(async () => {
+    const user = await requireUser()
 
-  const clean = name.trim().slice(0, 60)
-  if (!clean) return { ok: false, error: "Give the folder a name." }
+    const clean = name.trim().slice(0, 60)
+    if (!clean) return { ok: false, error: "Give the folder a name." }
 
-  const result = await folders.renameFolder(user.id, id, clean)
-  if (!result.ok) return result
+    const result = await folders.renameFolder(user.id, id, clean)
+    if (!result.ok) return result
 
-  refresh()
-  return { ok: true }
+    refresh()
+    return { ok: true }
+  })
 }
 
 /** Deletes the folder. Bookmarks inside it survive and become unfiled. */
 export async function deleteFolder(id: string): Promise<ActionResult> {
-  const user = await requireUser()
+  return attempt<ActionResult>(async () => {
+    const user = await requireUser()
 
-  if (!(await folders.deleteFolder(user.id, id))) {
-    return { ok: false, error: "That folder no longer exists." }
-  }
+    if (!(await folders.deleteFolder(user.id, id))) {
+      return { ok: false, error: "That folder no longer exists." }
+    }
 
-  refresh()
-  return { ok: true }
+    refresh()
+    return { ok: true }
+  })
 }
 
 export type ImportResult =
@@ -313,60 +328,62 @@ export type ImportResult =
  * whatever it likes straight to it.
  */
 export async function importChunk(items: ImportedBookmark[]): Promise<ImportResult> {
-  const user = await requireUser()
+  return attempt<ImportResult>(async () => {
+    const user = await requireUser()
 
-  if (!Array.isArray(items)) return { ok: false, error: "That is not a list of bookmarks." }
-  if (items.length > IMPORT_CHUNK) {
-    return { ok: false, error: `Send at most ${IMPORT_CHUNK} at a time.` }
-  }
+    if (!Array.isArray(items)) return { ok: false, error: "That is not a list of bookmarks." }
+    if (items.length > IMPORT_CHUNK) {
+      return { ok: false, error: `Send at most ${IMPORT_CHUNK} at a time.` }
+    }
 
-  /*
-   * Folders arrive as names, because the file has names and the browser has no
-   * idea what a Bento folder id is. Resolving them here keeps the client from
-   * having to create folders itself, and one read plus one create per new name
-   * is cheap when a whole export rarely has more than a few dozen.
-   */
-  const wanted = new Set(items.map((i) => i.folder?.trim()).filter((n): n is string => Boolean(n)))
-  const byName = new Map<string, string>()
+    /*
+     * Folders arrive as names, because the file has names and the browser has no
+     * idea what a Bento folder id is. Resolving them here keeps the client from
+     * having to create folders itself, and one read plus one create per new name
+     * is cheap when a whole export rarely has more than a few dozen.
+     */
+    const wanted = new Set(items.map((i) => i.folder?.trim()).filter((n): n is string => Boolean(n)))
+    const byName = new Map<string, string>()
 
-  for (const folder of await folders.listFolders(user.id)) {
-    byName.set(folder.name.toLowerCase(), folder.id)
-  }
+    for (const folder of await folders.listFolders(user.id)) {
+      byName.set(folder.name.toLowerCase(), folder.id)
+    }
 
-  for (const name of wanted) {
-    if (byName.has(name.toLowerCase())) continue
+    for (const name of wanted) {
+      if (byName.has(name.toLowerCase())) continue
 
-    const made = await folders.createFolder(user.id, name)
-    if (made.ok) byName.set(made.folder.name.toLowerCase(), made.folder.id)
-  }
+      const made = await folders.createFolder(user.id, name)
+      if (made.ok) byName.set(made.folder.name.toLowerCase(), made.folder.id)
+    }
 
-  const prepared: bookmarks.ImportInput[] = []
+    const prepared: bookmarks.ImportInput[] = []
 
-  for (const item of items) {
-    // The same guard the manual add form uses. The client already applied it,
-    // which is not a reason to skip it on the server.
-    const url = normalizeUrl(String(item.url ?? ""))
-    if (!url) continue
+    for (const item of items) {
+      // The same guard the manual add form uses. The client already applied it,
+      // which is not a reason to skip it on the server.
+      const url = normalizeUrl(String(item.url ?? ""))
+      if (!url) continue
 
-    const icon = String(item.faviconUrl ?? "")
-    prepared.push({
-      url,
-      title: String(item.title ?? "").slice(0, 500),
-      // Only a data image survives, for the same reason the parser says: this
-      // ends up in an img src and it came out of a file.
-      faviconUrl: icon.startsWith("data:image/") && icon.length <= 8192 ? icon : null,
-      folderId: item.folder ? (byName.get(item.folder.trim().toLowerCase()) ?? null) : null,
-      addedAt: typeof item.addedAt === "string" && !Number.isNaN(Date.parse(item.addedAt)) ? item.addedAt : null
-    })
-  }
+      const icon = String(item.faviconUrl ?? "")
+      prepared.push({
+        url,
+        title: String(item.title ?? "").slice(0, 500),
+        // Only a data image survives, for the same reason the parser says: this
+        // ends up in an img src and it came out of a file.
+        faviconUrl: icon.startsWith("data:image/") && icon.length <= 8192 ? icon : null,
+        folderId: item.folder ? (byName.get(item.folder.trim().toLowerCase()) ?? null) : null,
+        addedAt: typeof item.addedAt === "string" && !Number.isNaN(Date.parse(item.addedAt)) ? item.addedAt : null
+      })
+    }
 
-  try {
-    const outcome = await bookmarks.importBookmarks(user.id, prepared)
-    revalidatePath("/app")
-    return { ok: true, ...outcome }
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not save those." }
-  }
+    try {
+      const outcome = await bookmarks.importBookmarks(user.id, prepared)
+      revalidatePath("/app")
+      return { ok: true, ...outcome }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Could not save those." }
+    }
+  })
 }
 
 export type BackfillResult =

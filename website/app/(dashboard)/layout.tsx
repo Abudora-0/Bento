@@ -3,7 +3,7 @@ import { IdleWatcher } from "~/components/IdleWatcher"
 import { LockButton } from "~/components/LockButton"
 import { SettingsButton } from "~/components/SettingsButton"
 import { ExposureCount, Wordmark } from "~/components/Wordmark"
-import { requireUser } from "~/lib/current-user"
+import { requirePageUser } from "~/lib/current-user"
 import { countBookmarks } from "~/lib/db/bookmarks"
 import { listFolders } from "~/lib/db/folders"
 import { idleTimeoutMs } from "~/lib/session"
@@ -15,7 +15,7 @@ import { idleTimeoutMs } from "~/lib/session"
  * by hand and a watcher that closes it after a stretch of no activity.
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser()
+  const user = await requirePageUser()
 
   /*
    * The palette needs folders on every page, not just the sheet, so it is read

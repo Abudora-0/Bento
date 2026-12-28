@@ -1,73 +1,70 @@
+"use client"
+
+import { useState } from "react"
+
 /**
- * The picture that fills a frame.
- *
- * A frame is the photograph, so the capture is the frame's ground rather than
- * a plate stacked above the caption. Everything else in the frame sits on top
- * of this, which is what lets a 112px compartment carry a picture at all.
+ * The picture in a frame.
  *
  * Shared by the sheet, the landing page hero and the lock screen, so all three
- * read as the same object rather than as three things that resemble each
- * other. No hooks, so it renders on the server as happily as in the two client
- * components that use it.
- *
- * Order inside a frame is load bearing:
- *   z-0   this, and the two scrims
- *   z-1   the sprocket rails, which are pseudo elements on .frame
- *   z-10  the full frame anchor in BookmarkCell
- *   z-20  every control that has to stay clickable through that anchor
+ * read as the same object. It is shown as taken: nothing is laid over it and
+ * nothing dims it, captions sit underneath.
  */
 export function FrameShot({
   src,
   faviconUrl = null,
   host = "",
-  scrim = "both",
-  tone = "held"
+  className = ""
 }: {
   /** The capture, or null for a frame nothing has been exposed onto yet. */
   src: string | null
-  /** Stands in for a missing capture, held back like a watermark. */
+  /** Stands in for a missing capture. */
   faviconUrl?: string | null
   /** Last resort behind the favicon: the host's first letter. */
   host?: string
-  /** Which scrims to lay over it. Frames with no text want none. */
-  scrim?: "both" | "bottom" | "none"
-  /**
-   * How far forward the picture comes.
-   *
-   * "held" is for the sheet, where a title, tags, a folder and a date all sit
-   * on top. "lit" is for the decorative sheets, which carry a number and a
-   * host and nothing else, and where holding the picture as far back only
-   * makes the product look like it has none.
-   */
-  tone?: "held" | "lit"
+  /** Sizing only, the frame decides how much room the picture gets. */
+  className?: string
 }) {
+  // Stored pictures can be hotlinked from other sites, so any of them can die.
+  const [dead, setDead] = useState<string[]>([])
+  const markDead = (url: string) => setDead((was) => (was.includes(url) ? was : [...was, url]))
+
+  // An image that failed before hydration never fires onError.
+  const checkLoaded = (url: string) => (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth === 0) markDead(url)
+  }
+
+  const shot = src && !dead.includes(src) ? src : null
+  const icon = faviconUrl && !dead.includes(faviconUrl) ? faviconUrl : null
   const letter = host.replace(/^www\./, "").charAt(0).toUpperCase()
 
   return (
-    <>
-      <div
-        className={`frame-shot${src ? "" : " frame-shot-unexposed"}${
-          tone === "lit" ? " frame-shot-lit" : ""
-        }`}
-        aria-hidden
-      >
-        {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" loading="lazy" />
-        ) : faviconUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={faviconUrl} alt="" loading="lazy" className="frame-mark" />
-        ) : letter ? (
-          <span className="frame-shot-letter">{letter}</span>
-        ) : null}
-      </div>
-
-      {scrim === "none" ? null : (
-        <>
-          {scrim === "both" ? <span className="frame-scrim-top" aria-hidden /> : null}
-          <span className="frame-scrim" aria-hidden />
-        </>
-      )}
-    </>
+    <div className={`frame-shot${shot ? "" : " frame-shot-unexposed"} ${className}`} aria-hidden>
+      {shot ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={shot}
+          ref={checkLoaded(shot)}
+          src={shot}
+          alt=""
+          loading="lazy"
+          draggable={false}
+          onError={() => markDead(shot)}
+        />
+      ) : icon ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={icon}
+          ref={checkLoaded(icon)}
+          src={icon}
+          alt=""
+          loading="lazy"
+          draggable={false}
+          className="frame-mark"
+          onError={() => markDead(icon)}
+        />
+      ) : letter ? (
+        <span className="frame-shot-letter">{letter}</span>
+      ) : null}
+    </div>
   )
 }

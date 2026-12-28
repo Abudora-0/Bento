@@ -56,8 +56,8 @@ export async function saveScreenshot(file: File): Promise<SaveResult> {
     }
   }
 
-  try {
-    const { url } = await put(`screenshots/${crypto.randomUUID()}.${extension}`, file, {
+  const upload = () =>
+    put(`screenshots/${crypto.randomUUID()}.${extension}`, file, {
       access: "public",
       contentType: type,
       // Blob appends a random suffix by default, which is what makes the url
@@ -66,6 +66,9 @@ export async function saveScreenshot(file: File): Promise<SaveResult> {
       cacheControlMaxAge: 31_536_000
     })
 
+  try {
+    // Once more on failure, most of them are a dropped connection.
+    const { url } = await upload().catch(upload)
     return { ok: true, url }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Upload failed." }

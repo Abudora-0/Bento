@@ -34,6 +34,14 @@ export async function middleware(request: NextRequest) {
    * you have to walk past twice.
    */
   if (PUBLIC_PATHS.has(pathname)) {
+    // Sent here by requirePageUser: the cookie verifies but its account is gone.
+    // Not on a POST, which may be the sign in that is setting a new cookie.
+    if (pathname === LOCK_PATH && request.method !== "POST" && request.nextUrl.searchParams.has("gone")) {
+      const response = NextResponse.next()
+      response.cookies.delete(SESSION_COOKIE)
+      return response
+    }
+
     if (session.valid) return NextResponse.redirect(new URL("/app", request.url))
     return NextResponse.next()
   }

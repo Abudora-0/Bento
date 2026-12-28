@@ -137,6 +137,15 @@ describe("middleware, the lock screen itself", () => {
   })
 })
 
+describe("middleware, a session whose account is gone", () => {
+  it("shows the lock and drops the cookie instead of bouncing to the sheet", async () => {
+    const res = await middleware(request("/lock?gone=1", await issueSession(USER)))
+
+    assert.equal(res.headers.get("location"), null)
+    assert.match(res.headers.get("set-cookie") ?? "", new RegExp(`${SESSION_COOKIE}=;`))
+  })
+})
+
 describe("middleware, unlocked", () => {
   it("lets a valid session through", async () => {
     const response = await middleware(request("/app", await issueSession(USER)))

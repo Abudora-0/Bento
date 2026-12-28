@@ -55,7 +55,7 @@ describe("a shape set by hand", () => {
   it("only ever spans widths the grid actually has", () => {
     // Two columns at the base breakpoint, so nothing may ask for more.
     for (const span of Object.values(SHAPE_SPANS)) {
-      assert.match(span.className, /^col-span-[12] row-span-[12] /)
+      assert.match(span.className, /^col-span-[12] row-span-[12]( |$)/)
     }
   })
 })
@@ -72,6 +72,10 @@ describe("the grid container", () => {
 
   it("keeps the same tracks either way, so switching does not resize anything", () => {
     assert.ok(trayGrid(true).includes("lg:grid-cols-6"))
-    assert.ok(trayGrid(true).includes("auto-rows-[112px]"))
+    assert.equal(trayGrid(false), `${trayGrid(true)} [grid-auto-flow:row_dense]`)
+  })
+
+  it("puts the compact layout on a finer track", () => {
+    assert.ok(trayGrid(false, "compact").includes("lg:grid-cols-8"))
   })
 })

@@ -7,6 +7,9 @@ import type { NextConfig } from "next"
  * spend effort on 16px icons for no gain. No images config is needed here.
  */
 const nextConfig: NextConfig = {
+  // Attached pictures may be 3MB, and server actions stop at 1MB by default.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+
   /*
    * Response headers, applied to everything.
    *

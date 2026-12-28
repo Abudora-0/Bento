@@ -92,9 +92,25 @@ describe("POST /api/capture", () => {
     const res = await capture({ url: "https://example.com/h", title: "No store", screenshot: jpegFile(1) })
 
     assert.equal(res.status, 200)
-    const body = (await res.json()) as { bookmark: { title: string; screenshot_url: string | null } }
+    const body = (await res.json()) as {
+      bookmark: { title: string; screenshot_url: string | null }
+      screenshotError: string | null
+    }
     assert.equal(body.bookmark.title, "No store")
     assert.equal(body.bookmark.screenshot_url, null)
+    assert.match(body.screenshotError ?? "", /blob store/)
+  })
+
+  it("keeps a sensible favicon and drops anything else", async () => {
+    const icon = async (path: string, faviconUrl: string) => {
+      const res = await capture({ url: `https://example.com/${path}`, faviconUrl })
+      return ((await res.json()) as { bookmark: { favicon_url: string | null } }).bookmark.favicon_url
+    }
+
+    assert.equal(await icon("i1", "https://example.com/i.png"), "https://example.com/i.png")
+    assert.equal(await icon("i2", "data:image/png;base64,AAAA"), "data:image/png;base64,AAAA")
+    assert.equal(await icon("i3", `data:image/png;base64,${"A".repeat(9000)}`), null)
+    assert.equal(await icon("i4", "javascript:alert(1)"), null)
   })
 })
 

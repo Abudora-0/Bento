@@ -6,6 +6,7 @@ import { setStarred } from "~/app/(dashboard)/actions"
 import { hostnameOf, isoDate } from "~/lib/format"
 import { SHAPE_LABELS } from "~/lib/bento-layout"
 import type { BookmarkWithFolder, Folder, Shape } from "~/types/db"
+import { settle } from "~/lib/settle"
 
 import { BookmarkEditor } from "./BookmarkEditor"
 import { FrameShot } from "./FrameShot"
@@ -75,7 +76,7 @@ export function BookmarkCell({
 
   const host = hostnameOf(bookmark.url)
   const title = bookmark.title?.trim() || host
-  const visibleTags = bookmark.tags.slice(0, wide ? 4 : 2)
+  const visibleTags = bookmark.tags.slice(0, wide ? 3 : 1)
   const hiddenTags = bookmark.tags.length - visibleTags.length
 
   function toggleStar() {
@@ -85,7 +86,7 @@ export function BookmarkCell({
     setJustStarred(next)
 
     startTransition(async () => {
-      const result = await setStarred(bookmark.id, next)
+      const result = await settle(setStarred(bookmark.id, next))
       if (!result.ok) {
         setLocalStarred(!next)
         setJustStarred(false)
@@ -101,47 +102,27 @@ export function BookmarkCell({
         data-dragging={dragging || undefined}
         data-arranging={arranging || undefined}
         onPointerDown={arranging ? onGrab : undefined}
-        className={`frame frame-hover animate-develop group/frame flex flex-col overflow-hidden ${className}`}
+        className={`frame frame-hover animate-develop group/frame flex flex-col gap-2 overflow-hidden ${className}`}
         // Capped so page two does not sit there developing for four seconds.
         style={{ animationDelay: `${Math.min(index, 11) * 45}ms` }}
       >
         {/*
-          The capture, filling the frame.
-
-          A frame is the photograph, so the picture is the frame's ground
-          rather than a plate stacked above the caption. That is the only way
-          the short compartments get one at all: at 112px there was never room
-          for an image block and two lines of text one after the other, so two
-          thirds of every sheet was text on black.
-
-          First child, and it stays below the anchor below it. See globals.css
-          for the z order the rails force.
-        */}
-        <FrameShot
-          src={bookmark.screenshot_url}
-          faviconUrl={bookmark.favicon_url}
-          host={host}
-          scrim="none"
-        />
-        <span className="frame-scrim-top" aria-hidden />
-
-        {/*
           The whole frame opens the page. Controls sit above this layer at
-          z-20, which is the only reason they are clickable at all.
+          z-20, which is the only reason they are clickable at all. None of
+          their wrappers may set a z-index, or the control is trapped under it.
 
           Shift click has to be caught here rather than on the article: this
           element is on top, so it would otherwise swallow the modifier and
           just navigate.
-        */}
-        {/*
-          Switched off while arranging. It is on top of everything at z-10, so
-          left live it would swallow the press that starts a drag and then
-          navigate on the release.
+
+          Switched off while arranging. Left live it would swallow the press
+          that starts a drag and then navigate on the release.
         */}
         <a
           href={bookmark.url}
           target="_blank"
           rel="noreferrer noopener"
+          title={title}
           className={`absolute inset-0 z-10 ${arranging ? "pointer-events-none" : ""}`}
           onClick={(event) => {
             if (!onSelect) return
@@ -154,65 +135,66 @@ export function BookmarkCell({
           <span className="sr-only">Open {title}</span>
         </a>
 
-        <div className="relative flex items-center justify-between gap-2">
-          <div className="relative z-20 flex shrink-0 items-center gap-1.5">
-            <input
-              type="checkbox"
-              className={`check ${selecting || selected ? "" : "opacity-0 group-hover/frame:opacity-100"}`}
-              checked={selected}
-              onChange={() => onSelect?.()}
-              aria-label={`Select ${title}`}
-            />
+        <FrameShot
+          src={bookmark.screenshot_url}
+          faviconUrl={bookmark.favicon_url}
+          host={host}
+          className="min-h-0 flex-1"
+        />
+
+        <input
+          type="checkbox"
+          className={`check absolute! left-[calc(var(--rail)+6px)] top-3.5 z-20 ${
+            selecting || selected
+              ? ""
+              : "opacity-0 group-hover/frame:opacity-100 focus-visible:opacity-100"
+          }`}
+          checked={selected}
+          onChange={() => onSelect?.()}
+          aria-label={`Select ${title}`}
+        />
+
+        {/* The caption decides what fits by its own width, a small frame on a
+            narrow window has room for a host and little else. */}
+        <div className="@container min-w-0">
+          <div className="flex items-baseline gap-2">
             <button
               type="button"
               onClick={() => onLoupe?.()}
-              className="frame-no cursor-pointer transition-colors hover:text-grease-lit"
+              className="frame-no relative z-20 shrink-0 cursor-pointer transition-colors hover:text-grease-lit"
               title="Look at this one closely"
               aria-label={`Loupe on ${title}`}
             >
               {String(frame).padStart(2, "0")}
             </button>
 
+            <h3
+              className={`min-w-0 flex-1 font-[family-name:var(--font-head)] font-normal leading-[1.25] text-print ${
+                tall ? "text-[15px] clamp-2" : "truncate text-[13.5px]"
+              }`}
+            >
+              {title}
+            </h3>
+
             {arranging ? <ShapeButton shape={bookmark.shape} title={title} onShape={onShape} /> : null}
           </div>
 
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Favicon src={bookmark.favicon_url} host={host} />
-            <span className="truncate frame-stamp">{host}</span>
-          </div>
-        </div>
-
-        {/*
-          Everything written on the frame, held at the bottom and carrying its
-          own scrim, so the words stay readable over a picture of any
-          brightness. See .frame-caption.
-
-          The title and the footer row have to be inside the same wrapper. Left
-          as siblings, the scrim ends above the tags and the date, and a strip
-          of bright screenshot runs underneath them.
-        */}
-        <div className="frame-caption relative min-w-0">
-          <h3
-            className={`font-[family-name:var(--font-head)] font-normal leading-[1.25] text-print ${
-              tall ? "text-[15px] clamp-3" : "text-[13.5px] clamp-2"
-            }`}
-          >
-            {title}
-          </h3>
-
-          {wide && bookmark.notes ? (
-            <p className="mt-1 clamp-2 text-[10.5px] leading-snug text-silver-dim">{bookmark.notes}</p>
+          {tall && bookmark.notes ? (
+            <p className="mt-0.5 clamp-1 text-[10.5px] leading-snug text-silver-dim">{bookmark.notes}</p>
           ) : null}
 
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <div className="mt-1 flex h-4 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+              <Favicon src={bookmark.favicon_url} host={host} />
+              <span className="truncate frame-stamp">{host}</span>
+
               {visibleTags.map((tag) => (
-                <span key={tag} className="tag">
+                <span key={tag} className="tag hidden shrink-0 @[18rem]:inline">
                   {tag}
                 </span>
               ))}
               {hiddenTags > 0 ? (
-                <span className="font-[family-name:var(--font-mono)] text-[9px] text-silver-dim">
+                <span className="hidden shrink-0 font-[family-name:var(--font-mono)] text-[9px] text-silver-dim @[18rem]:inline">
                   +{hiddenTags}
                 </span>
               ) : null}
@@ -220,19 +202,20 @@ export function BookmarkCell({
 
             <div className="flex shrink-0 items-center gap-1.5">
               {bookmark.folder ? (
-                <span className="hidden max-w-[6rem] truncate frame-stamp sm:inline">
+                <span className="hidden max-w-[6rem] truncate frame-stamp @[18rem]:inline">
                   {bookmark.folder.name}
                 </span>
               ) : null}
 
-              <span className="frame-stamp">{isoDate(bookmark.created_at)}</span>
+              <span className="hidden frame-stamp @[14rem]:inline">{isoDate(bookmark.created_at)}</span>
 
+              {/* Touch screens have no hover, so both controls stay visible there. */}
               <button
                 type="button"
                 onClick={() => setEditing(true)}
                 aria-label={`Edit ${title}`}
                 title="Edit"
-                className="relative z-20 -m-1 p-1 text-silver-dim opacity-0 transition hover:text-print focus-visible:opacity-100 group-hover/frame:opacity-100"
+                className="relative z-20 -m-1 p-1 text-silver-dim opacity-0 transition hover:text-print focus-visible:opacity-100 group-hover/frame:opacity-100 [@media(hover:none)]:opacity-100"
               >
                 <PencilIcon />
               </button>
@@ -243,10 +226,10 @@ export function BookmarkCell({
                 aria-pressed={starred}
                 aria-label={starred ? "Remove the grease pencil mark" : "Mark with grease pencil"}
                 title={starred ? "Remove mark" : "Mark this one"}
-                className={`relative z-20 -m-0.5 h-6 w-6 shrink-0 p-0.5 text-silver-dim transition-opacity hover:text-silver ${
+                className={`relative z-20 -my-1 h-6 w-6 shrink-0 p-0.5 text-silver-dim transition-opacity hover:text-silver ${
                   starred
                     ? "opacity-100"
-                    : "opacity-0 focus-visible:opacity-100 group-hover/frame:opacity-100"
+                    : "opacity-0 focus-visible:opacity-100 group-hover/frame:opacity-100 [@media(hover:none)]:opacity-100"
                 }`}
               >
                 <GreaseCircle marked={starred} draw={justStarred} />

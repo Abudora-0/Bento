@@ -46,3 +46,17 @@ describe("OPTIONS /api/folders", () => {
     assert.equal(res.headers.get("access-control-allow-origin"), "chrome-extension://abc")
   })
 })
+
+describe("a route that throws", () => {
+  it("still answers in JSON with the CORS headers the extension needs", async () => {
+    const { guarded } = await import("~/lib/cors")
+    const handler = guarded(async () => {
+      throw new Error("database is down")
+    })
+
+    const res = await handler(new Request("http://x/api", { headers: { origin: "chrome-extension://abc" } }))
+
+    assert.equal(res.status, 500)
+    assert.equal(res.headers.get("access-control-allow-origin"), "chrome-extension://abc")
+  })
+})

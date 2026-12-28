@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 import { deleteBookmark, updateBookmark } from "~/app/(dashboard)/actions"
 import { hostnameOf, isoDate, prettyPath } from "~/lib/format"
 import type { BookmarkWithFolder, Folder } from "~/types/db"
+import { settle } from "~/lib/settle"
 
 import { Modal, ModalHeader } from "./Modal"
 import { ScreenshotField } from "./ScreenshotField"
@@ -35,7 +36,7 @@ export function BookmarkEditor({
     const formData = new FormData(event.currentTarget)
     setError(null)
     startTransition(async () => {
-      const result = await updateBookmark(formData)
+      const result = await settle(updateBookmark(formData))
       if (result.ok) onClose()
       else setError(result.error)
     })
@@ -146,7 +147,7 @@ export function BookmarkEditor({
                 onClick={() => {
                   setError(null)
                   startTransition(async () => {
-                    const result = await deleteBookmark(bookmark.id)
+                    const result = await settle(deleteBookmark(bookmark.id))
                     if (result.ok) onClose()
                     else setError(result.error)
                   })

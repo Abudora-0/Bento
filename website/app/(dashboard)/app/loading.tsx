@@ -1,4 +1,4 @@
-import { TRAY_GRID, compartment } from "~/lib/bento-layout"
+import { compartment, trayGrid } from "~/lib/bento-layout"
 import { PAGE_SIZE } from "~/lib/pagination"
 
 /**
@@ -35,14 +35,16 @@ export default function Loading() {
         </div>
 
         <section className="sheet mt-3 p-3 sm:p-4" aria-busy="true" aria-label="Developing">
-          <div className={TRAY_GRID}>
-            {Array.from({ length: Math.min(PAGE_SIZE, 18) }, (_, index) => (
-              <div
-                key={index}
-                className={`frame-blank animate-developing ${compartment(index).className}`}
-                style={{ animationDelay: `${(index % 9) * 90}ms` }}
-              />
-            ))}
+          <div className="@container">
+            <div className={trayGrid(false)}>
+              {Array.from({ length: Math.min(PAGE_SIZE, 18) }, (_, index) => (
+                <div
+                  key={index}
+                  className={`frame-blank animate-developing ${compartment(index).className}`}
+                  style={{ animationDelay: `${(index % 9) * 90}ms` }}
+                />
+              ))}
+            </div>
           </div>
         </section>
       </main>

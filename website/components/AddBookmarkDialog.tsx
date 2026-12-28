@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 
 import { createBookmark } from "~/app/(dashboard)/actions"
 import type { Folder } from "~/types/db"
+import { settle } from "~/lib/settle"
 
 import { Modal, ModalHeader } from "./Modal"
 import { ScreenshotField } from "./ScreenshotField"
@@ -38,7 +39,7 @@ export function AddBookmarkDialog({
     const formData = new FormData(event.currentTarget)
     setError(null)
     startTransition(async () => {
-      const result = await createBookmark(formData)
+      const result = await settle(createBookmark(formData))
       if (result.ok) onClose()
       else setError(result.error)
     })

@@ -8,7 +8,7 @@ import { ImportPanel } from "~/components/ImportPanel"
 import { Pagination } from "~/components/Pagination"
 import { Sheet } from "~/components/Sheet"
 import { TrayToolbar } from "~/components/TrayToolbar"
-import { currentUser, requireUser } from "~/lib/current-user"
+import { currentUser, requirePageUser } from "~/lib/current-user"
 import { loadTray, seedPositions } from "~/lib/db/bookmarks"
 import { PAGE_SIZE, pageOffset, parsePage, totalPages } from "~/lib/pagination"
 import { trayHref } from "~/lib/query"
@@ -136,7 +136,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 
 export default async function TrayPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
-  const user = await requireUser()
+  const user = await requirePageUser()
 
   const { q, tag, folder, starredOnly, sort, page, layout, arranging, from } = readParams(params)
 

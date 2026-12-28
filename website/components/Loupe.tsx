@@ -85,11 +85,11 @@ export function Loupe({
         onClick={(event) => event.stopPropagation()}
       >
         {bookmark.screenshot_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={bookmark.screenshot_url}
             alt=""
             className="max-h-full max-w-full object-contain"
-            style={{ filter: "grayscale(0.12) contrast(1.04)" }}
           />
         ) : (
           <div className="frame-blank grid h-64 w-full max-w-2xl place-items-center">

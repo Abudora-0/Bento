@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { FrameShot } from "~/components/FrameShot"
 import { GetExtension } from "~/components/GetExtension"
+import { PrintFrame } from "~/components/PrintFrame"
 import { Letters, Mark } from "~/components/Wordmark"
 import { REPO_URL, installRoute } from "~/lib/links"
 
@@ -61,7 +61,7 @@ export default function Landing() {
       {/* ------------------------------------------------------------------ */}
       {/* The pitch                                                          */}
       {/* ------------------------------------------------------------------ */}
-      <section className="mt-12 grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+      <section className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
         <div>
           <p className="label">A contact sheet for everything you save</p>
 
@@ -118,12 +118,12 @@ export default function Landing() {
           {
             no: "01",
             head: "Capture in one click",
-            body: "The extension saves the tab you are on: title, address, icon, and a screenshot of what you were looking at."
+            body: "The extension saves the tab you are on: title, address, icon, and a screenshot of the top of the page."
           },
           {
             no: "02",
             head: "Laid out as a sheet",
-            body: "Frames in nine varying sizes rather than a uniform card wall, so a sheet reads like a sheet and not a spreadsheet."
+            body: "Large and small frames rather than a uniform card wall, so a sheet reads like a sheet and not a spreadsheet."
           },
           {
             no: "03",
@@ -273,13 +273,8 @@ export default function Landing() {
  * The product, shown rather than described.
  *
  * Real captures rather than a screenshot of the app, so it cannot go stale the
- * next time the sheet is restyled, and rather than empty frames, which is what
- * this was: six compartments with nothing in them, on the front page of a
- * product whose whole premise is that a saved page has a picture.
- *
- * Decorative, so it is hidden from assistive technology, and the shapes are
- * fixed rather than random because a value that differs between the server
- * render and the client one is a hydration mismatch.
+ * next time the sheet is restyled. Decorative, so it is hidden from assistive
+ * technology.
  *
  * The host labels are written here by hand rather than read from a manifest
  * the capture script wrote. A page's own title is its words, not ours, and a
@@ -288,41 +283,24 @@ export default function Landing() {
  */
 function ContactSheetPreview() {
   const cells = [
-    { span: 4, tall: true, slug: "pypi", host: "pypi.org" },
-    { span: 2, tall: true, slug: "jest", host: "jestjs.io" },
-    { span: 2, tall: false, slug: "vue", host: "vuejs.org" },
-    { span: 4, tall: false, slug: "eslint", host: "eslint.org" },
-    { span: 3, tall: false, slug: "sqlite", host: "sqlite.org" },
-    { span: 3, tall: false, slug: "expressjs", host: "expressjs.com" }
+    { slug: "vue", host: "vuejs.org" },
+    { slug: "go", host: "go.dev" },
+    { slug: "svelte", host: "svelte.dev" },
+    { slug: "typescript", host: "typescriptlang.org" },
+    { slug: "eslint", host: "eslint.org" },
+    { slug: "rust", host: "rust-lang.org" }
   ]
 
   return (
-    <div aria-hidden className="sheet p-4">
+    <div aria-hidden className="sheet p-3 sm:p-4">
       <div className="flex items-baseline justify-between">
         <span className="label">Contact sheet</span>
         <span className="frame-stamp">06 exp</span>
       </div>
 
-      <div className="mt-3 grid grid-cols-6 gap-2.5">
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
         {cells.map((cell, i) => (
-          <div
-            key={cell.slug}
-            className="frame frame-hover relative overflow-hidden"
-            style={{
-              gridColumn: `span ${cell.span}`,
-              height: cell.tall ? 104 : 68,
-              animation: `develop-in 700ms ${120 + i * 80}ms backwards`
-            }}
-          >
-            <FrameShot src={`/sheet/${cell.slug}.jpg`} scrim="none" tone="lit" />
-
-            <span className="shot-label frame-no absolute left-2 top-1.5">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <span className="shot-label frame-stamp absolute bottom-1.5 left-2 right-2 truncate">
-              {cell.host}
-            </span>
-          </div>
+          <PrintFrame key={cell.slug} no={i + 1} delay={120 + i * 80} {...cell} />
         ))}
       </div>
     </div>

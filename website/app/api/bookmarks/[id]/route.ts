@@ -1,5 +1,5 @@
 import { unauthorized, userFromBearer } from "~/lib/auth"
-import { corsJson, corsPreflight } from "~/lib/cors"
+import { corsJson, corsPreflight, guarded } from "~/lib/cors"
 import { getBookmark, setStarred } from "~/lib/db/bookmarks"
 
 export const runtime = "nodejs"
@@ -9,7 +9,7 @@ export function OPTIONS(request: Request) {
 }
 
 /** Only starring, which is the one edit the popup itself makes to an existing row. */
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const PATCH = guarded(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   const user = await userFromBearer(request)
   if (!user) return unauthorized(request)
 
@@ -24,4 +24,4 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!ok) return corsJson(request, { error: "No bookmark with that id." }, { status: 404 })
 
   return corsJson(request, { bookmark: await getBookmark(user.id, id) })
-}
+})

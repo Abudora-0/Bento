@@ -6,8 +6,12 @@
  * and packs densely, so a repeating cycle of spans gives an arrangement that
  * looks arranged by hand without ever leaving a ragged hole.
  *
- * Two things can override the cycle now: a layout preset picks a different
- * cycle, and a frame can carry a shape somebody set on it deliberately.
+ * Every frame is mostly a screenshot, so row height follows the grid's width
+ * and the automatic cycles only use shapes that come out close to 16:10. A
+ * shallow or a narrow frame shows a strip of a page rather than the page.
+ *
+ * Two things can override the cycle: a layout preset picks a different cycle,
+ * and a frame can carry a shape somebody set on it deliberately.
  */
 
 import type { Shape } from "~/types/db"
@@ -29,10 +33,10 @@ export type Span = {
  * automatic ones instead of tearing a hole in the row.
  */
 export const SHAPE_SPANS: Record<Shape, Span> = {
-  small: { className: "col-span-1 row-span-1 md:col-span-2 lg:col-span-2", tall: false, wide: false },
-  wide: { className: "col-span-2 row-span-1 md:col-span-4 lg:col-span-4", tall: false, wide: true },
-  tall: { className: "col-span-1 row-span-2 md:col-span-2 lg:col-span-2", tall: true, wide: false },
-  big: { className: "col-span-2 row-span-2 md:col-span-4 lg:col-span-3", tall: true, wide: true }
+  small: { className: "col-span-2 row-span-1", tall: false, wide: false },
+  wide: { className: "col-span-2 row-span-1 md:col-span-4", tall: false, wide: true },
+  tall: { className: "col-span-2 row-span-1 md:row-span-2", tall: true, wide: false },
+  big: { className: "col-span-2 row-span-1 md:col-span-4 md:row-span-2", tall: true, wide: true }
 }
 
 export const SHAPE_LABELS: Record<Shape, string> = {
@@ -42,47 +46,24 @@ export const SHAPE_LABELS: Record<Shape, string> = {
   big: "Big"
 }
 
+const { small, big } = SHAPE_SPANS
+
 /**
  * Contact sheet, the default.
  *
- * Cycle (large screens, 6 column track):
- *   0  3x2  the main well
- *   1  3x1  a long shallow well
- *   2  2x1
- *   3  2x2  a deep square well
- *   4  2x1
- *   5  4x1  the wide sauce well
- *   6  2x2
- *   7  2x1
- *   8  2x1
+ * On the 6 column track: a big frame with two small ones stacked beside it, a
+ * row of three, then the same again mirrored.
  */
-const CONTACT: Span[] = [
-  { className: "col-span-2 row-span-2 md:col-span-4 lg:col-span-3", tall: true, wide: true },
-  { className: "col-span-2 row-span-1 md:col-span-2 lg:col-span-3", tall: false, wide: true },
-  { className: "col-span-1 row-span-1 md:col-span-2 lg:col-span-2", tall: false, wide: false },
-  { className: "col-span-1 row-span-2 md:col-span-2 lg:col-span-2 lg:row-span-2", tall: true, wide: false },
-  { className: "col-span-2 row-span-1 md:col-span-2 lg:col-span-2", tall: false, wide: false },
-  { className: "col-span-2 row-span-1 md:col-span-4 lg:col-span-4", tall: false, wide: true },
-  { className: "col-span-1 row-span-2 md:col-span-2 lg:col-span-2 lg:row-span-2", tall: true, wide: false },
-  { className: "col-span-1 row-span-1 md:col-span-2 lg:col-span-2", tall: false, wide: false },
-  { className: "col-span-2 row-span-1 md:col-span-2 lg:col-span-2", tall: false, wide: false }
-]
+const CONTACT: Span[] = [big, small, small, small, small, small, small, big, small]
 
 /** Every frame the same size. The plainest reading of a roll. */
-const UNIFORM: Span[] = [SHAPE_SPANS.tall]
+const UNIFORM: Span[] = [small]
 
-/** One big well then four small, for a sheet with a few pictures worth seeing. */
-const FEATURE: Span[] = [
-  SHAPE_SPANS.big,
-  SHAPE_SPANS.small,
-  SHAPE_SPANS.small,
-  SHAPE_SPANS.tall,
-  SHAPE_SPANS.small,
-  SHAPE_SPANS.small
-]
+/** One big well then five small, for a sheet with a few pictures worth seeing. */
+const FEATURE: Span[] = [big, small, small, small, small, small]
 
-/** Everything short, so far more of the roll is on screen at once. */
-const COMPACT: Span[] = [SHAPE_SPANS.small, SHAPE_SPANS.small, SHAPE_SPANS.wide]
+/** Same frames on a finer track, so far more of the roll is on screen at once. */
+const COMPACT: Span[] = [small]
 
 export type LayoutKey = "contact" | "uniform" | "feature" | "compact"
 
@@ -128,6 +109,21 @@ export function compartment(index: number): Span {
   return compartmentFor(index)
 }
 
+/*
+ * Row heights are written against the width of the grid's container (cqw), so
+ * whatever wraps the grid needs `@container`. Each one is the height that
+ * leaves a one row picture at about 16:10 once the caption and padding are in.
+ */
+const STANDARD_TRACKS =
+  "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4 " +
+  "auto-rows-[calc(62.5cqw+3rem)] md:auto-rows-[calc((100cqw-3rem)*0.3125+2.75rem)] " +
+  "lg:auto-rows-[calc((100cqw-5rem)*0.2083+2.75rem)]"
+
+const COMPACT_TRACKS =
+  "grid grid-cols-2 md:grid-cols-6 lg:grid-cols-8 gap-3 md:gap-4 " +
+  "auto-rows-[calc(62.5cqw+3rem)] md:auto-rows-[calc((100cqw-5rem)*0.2083+2.75rem)] " +
+  "lg:auto-rows-[calc((100cqw-7rem)*0.1563+2.75rem)]"
+
 /**
  * Grid container classes, shared by the tray and its skeleton state.
  *
@@ -135,14 +131,9 @@ export function compartment(index: number): Span {
  * one left, which is what keeps an automatic cycle from going ragged. It is
  * exactly wrong for an arrangement somebody made by hand: with it on, the
  * browser is free to move a frame somewhere other than where it was dropped,
- * so what you saved is not what you see. See trayGrid.
+ * so what you saved is not what you see.
  */
-export const TRAY_GRID =
-  "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 auto-rows-[112px] gap-3 md:gap-4 [grid-auto-flow:row_dense]"
-
-const TRAY_GRID_EXACT =
-  "grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 auto-rows-[112px] gap-3 md:gap-4"
-
-export function trayGrid(arrangeable: boolean): string {
-  return arrangeable ? TRAY_GRID_EXACT : TRAY_GRID
+export function trayGrid(arrangeable: boolean, layout: LayoutKey = "contact"): string {
+  const tracks = layout === "compact" ? COMPACT_TRACKS : STANDARD_TRACKS
+  return arrangeable ? tracks : `${tracks} [grid-auto-flow:row_dense]`
 }

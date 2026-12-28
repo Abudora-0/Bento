@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, useTransition } from "react"
 
 import { signIn, signUp } from "~/app/lock/actions"
 
-import { FrameShot } from "./FrameShot"
-import { GreaseCircle, Letters, Mark } from "./Wordmark"
+import { PrintFrame } from "./PrintFrame"
+import { Letters, Mark } from "./Wordmark"
 
 type Phase = "closed" | "opening" | "rejected"
 type Mode = "in" | "up"
@@ -373,20 +373,18 @@ function RevealField({
  */
 function PrintedLid({ opening }: { opening: boolean }) {
   const cells = [
-    { span: 3, tall: true, slug: "typescript", marked: true },
-    { span: 3, tall: true, slug: "sqlite", marked: false },
-    { span: 2, tall: false, slug: "vue", marked: false },
-    { span: 4, tall: false, slug: "postgresql", marked: false },
-    { span: 2, tall: false, slug: "eslint", marked: false },
-    { span: 4, tall: true, slug: "pypi", marked: false },
-    { span: 3, tall: false, slug: "jest", marked: false },
-    { span: 3, tall: false, slug: "expressjs", marked: false }
+    { slug: "typescript", host: "typescriptlang.org", marked: true },
+    { slug: "svelte", host: "svelte.dev" },
+    { slug: "postgresql", host: "postgresql.org" },
+    { slug: "vue", host: "vuejs.org" },
+    { slug: "go", host: "go.dev" },
+    { slug: "jest", host: "jestjs.io" }
   ]
 
   return (
     <div
       aria-hidden
-      className={`w-full max-w-md px-8 py-10 transition-opacity duration-500 ${
+      className={`w-full max-w-lg px-8 py-10 transition-opacity duration-500 ${
         opening ? "opacity-0" : "opacity-100"
       }`}
     >
@@ -395,34 +393,14 @@ function PrintedLid({ opening }: { opening: boolean }) {
         <span className="frame-stamp">Roll 01</span>
       </div>
 
-      <div className="mt-3 grid grid-cols-6 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         {cells.map((cell, i) => (
-          <div
-            key={cell.slug}
-            className="frame relative overflow-hidden"
-            style={{
-              gridColumn: `span ${cell.span}`,
-              height: cell.tall ? 84 : 52,
-              animation: `develop-in 700ms ${240 + i * 70}ms backwards`
-            }}
-          >
-            <FrameShot src={`/sheet/${cell.slug}.jpg`} scrim="none" tone="lit" />
-
-            <span className="shot-label frame-no absolute left-1.5 top-1">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-
-            {cell.marked ? (
-              <span className="shot-mark absolute bottom-1 right-1 h-7 w-7">
-                <GreaseCircle marked draw />
-              </span>
-            ) : null}
-          </div>
+          <PrintFrame key={cell.slug} no={i + 1} delay={240 + i * 70} {...cell} />
         ))}
       </div>
 
       <div className="mt-3 flex items-baseline justify-between">
-        <span className="frame-stamp">08 exp</span>
+        <span className="frame-stamp">06 exp</span>
         <span className="frame-stamp">Locked</span>
       </div>
     </div>
