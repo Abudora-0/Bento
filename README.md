@@ -4,9 +4,9 @@
 
 # Bento
 
-**A contact sheet for everything you save.**
+A contact sheet for everything you save.
 
-A self hosted bookmark manager in two pieces: a browser extension that captures the tab you are looking at, and a site that lays every capture out as a frame on a contact sheet. SQLite for storage, accounts for the people you share it with.
+English · [اردو](docs/i18n/README.ur.md) · [हिन्दी](docs/i18n/README.hi.md) · [简体中文](docs/i18n/README.zh-CN.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [العربية](docs/i18n/README.ar.md)
 
 [![CI](https://github.com/Abudora-0/Bento/actions/workflows/ci.yml/badge.svg)](https://github.com/Abudora-0/Bento/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-c9a24a.svg)](LICENSE)
@@ -22,108 +22,110 @@ A self hosted bookmark manager in two pieces: a browser extension that captures 
 
 ## What it is
 
-Bento is a bookmark manager built around one idea: a saved page is a photograph you took of the web, so it should be filed like one. Every capture becomes a numbered frame on a contact sheet, complete with sprocket holes, a date stamp, and a hand drawn grease pencil circle on the ones worth keeping.
+Bento is a self hosted bookmark manager in two pieces: a browser extension that captures the tab you are looking at, and a website that lays your captures out on a contact sheet. It stores everything in SQLite, and you can share one deployment with a few people, each with their own account.
 
-Sign up, and everything you save is yours. Bookmarks, folders and tags are scoped per account at the database level rather than filtered in application code, so two people using the same deployment never see each other's sheets.
+A saved page is a photograph you took of the web, so Bento files it like one. Every capture becomes a numbered frame with sprocket holes, a date stamp, and a hand drawn grease pencil circle on the ones worth keeping.
+
+Bookmarks, folders and tags belong to your account. Every database query is scoped to it, so two people on the same deployment never see each other's sheets.
 
 ![The Bento sheet: captured pages laid out as numbered frames on a contact sheet, with a folder rail, search, and tags](docs/sheet.png)
 
-*The sheet. Every capture fills its frame, with the title, folder and date over it, and a grease pencil circle on the ones worth keeping.*
+*The sheet. Each frame shows the top of the page, with its title, folder and date printed underneath.*
 
 ![The Bento landing page, from the hero down to the film tail footer](docs/landing.png)
 
-*The front page, which is what the live deployment opens on.*
+*The front page of the live deployment.*
 
 ![The Bento lock screen: a bento lid split down the middle, sign in on the left, a contact sheet printed on the right](docs/lock.png)
 
-*The lock. Two lid halves with the sheet printed on the inside, which part when you get in.*
+*The lock screen. The two halves of the lid part when you get in.*
 
 ![The sheet in arrange mode, with a size control on every frame](docs/arrange.png)
 
-*Arranging it. Drag a frame anywhere, or set its size by hand, and the sheet stays that way.*
+*Arrange mode. Drag a frame anywhere or set its size, and the sheet stays that way.*
 
-These are real captures of the running app, not mockups. `website/scripts/capture-docs.mjs` takes them, so they can be retaken rather than going stale the next time the design moves.
+`website/scripts/capture-docs.mjs` takes these screenshots from the running app, so they can be retaken when the design changes.
 
 ## Try it
 
-There is a live deployment at **[bentto.vercel.app](https://bentto.vercel.app)**. Signup asks for an invite code, which is:
+There is a live deployment at **[bentto.vercel.app](https://bentto.vercel.app)**. Signup asks for an invite code:
 
 ```
 f1c0485e0e3a
 ```
 
-The code is here rather than hidden because the point of it is not secrecy. It keeps automated signups and drive-by traffic out of a database and a blob store that both sit on free tiers, while leaving the app open to anyone who actually wanted to look at it. Make an account, add a bookmark by hand, and the sheet is yours.
+The code is public on purpose. It keeps automated signups and drive-by traffic out of a database and a blob store that both run on free tiers, while anyone who wants to look can get in. Make an account, add a bookmark by hand, and the sheet is yours.
 
-If you would rather run your own, the whole thing is below and takes about five minutes.
+To run your own, follow [Setup](#setup). It takes about five minutes.
 
 ## Installing the extension
 
-Grab the latest zip from [Releases](https://github.com/Abudora-0/Bento/releases/latest), then:
+Get the latest zip from [Releases](https://github.com/Abudora-0/Bento/releases/latest), then:
 
 1. Unzip it.
 2. Open `chrome://extensions`, or `edge://extensions`.
 3. Switch on **Developer mode**, choose **Load unpacked**, and pick the unzipped folder.
-4. Open the popup and paste in your site's address and your extension token, which is on the site under **Settings**.
+4. Open the popup and paste in your site's address and your extension token. The token is on the site under **Settings**.
 
-Your browser will warn about developer mode every time it starts. That is the cost of installing from outside a store, not a sign anything is wrong.
+Your browser will warn about developer mode every time it starts, because the extension was installed from outside a store.
 
-There is no `.crx` download on purpose. Chrome refuses to install a packaged extension from anywhere but its own web store, so a `.crx` here would only look like it worked, then fail silently. Loading the unpacked folder is the sideload that actually works.
+There is no `.crx` download. Chrome only installs packaged extensions from its own web store, so a `.crx` here would seem to install and then silently fail. Loading the unpacked folder is the sideload that works.
 
-The build is plain Chromium MV3, so it loads in Chrome, Edge, Brave, Arc, Vivaldi and Opera unchanged. Firefox needs a different target and is not built yet.
+The extension is plain Chromium MV3 and loads unchanged in Chrome, Edge, Brave, Arc, Vivaldi and Opera. There is no Firefox build yet.
 
 ## Features
 
-**Capturing**
+### Capturing
 
-- **One click capture** from the toolbar: title, URL, favicon, and a screenshot of the visible page, and the popup closes itself once the frame is exposed
-- **Quick capture** on `Ctrl+Shift+S`, no popup, badge flashes to confirm
-- **Add by hand** for pages the extension cannot reach, with a server side favicon lookup and a picture you can attach yourself
-- **Import from your browser**, one HTML export from Chrome, Brave, Edge, Firefox or Safari, folders and all
-- **Merge on re-capture**, so saving the same page twice unions its tags instead of duplicating it
+- One click capture from the toolbar saves the title, URL, favicon and a screenshot of the top of the page. If you had scrolled down, the page jumps up for the shot and then returns to where you were. The popup closes once the frame is saved
+- Quick capture on `Ctrl+Shift+S` works without the popup and flashes the toolbar badge to confirm
+- Add by hand for pages the extension cannot reach. The server looks up the favicon, and you can attach a picture
+- Import from your browser using the HTML export from Chrome, Brave, Edge, Firefox or Safari, folders included
+- Saving the same page twice merges the two and combines their tags
 
-**The sheet**
+### The sheet
 
-- **Bento grid layout**, frames in nine varying sizes rather than a uniform card wall
-- **Arrange it yourself**, drag frames where you want them and set any frame's size by hand, saved to your account rather than to the browser
-- **Four layouts**, so the same roll can be a contact sheet, a uniform grid, one large frame and smalls, or packed tight
-- **A loupe**, because that is what you do with a contact sheet: space blows a frame up, arrows walk the roll
-- **Command palette** on `Ctrl+K`, or `Cmd+K`, to jump to a folder, a tag, or an action
-- **Marking up from the keyboard**, arrows to move, `x` to select, `s` to star, Enter to open
-- **Bulk actions**, select several frames and mark, file or delete them together
-- **Search** across titles, addresses and notes, with `/` to focus from anywhere
-- **Tags, folders and starring**, all filterable, all shareable as a URL
-- **A tab title that says what you are looking at**, so several open sheets are tellable apart
+- A bento grid of large and small frames. You can also set any frame to a wide or tall size
+- Drag frames into your own arrangement. It is saved to your account, so it follows you to other browsers
+- Four layouts: contact sheet, uniform, one large, and compact
+- A loupe: press space to blow a frame up, then use the arrows to walk the roll
+- A command palette on `Ctrl+K` (`Cmd+K` on macOS) to jump to a folder, a tag or an action
+- Marking up from the keyboard: arrows to move, `x` to select, `s` to star, Enter to open
+- Bulk actions to star, file or delete several frames at once
+- Search across titles, addresses and notes. Press `/` to focus it
+- Tags, folders and stars, all filterable, with the filter kept in the URL
+- The tab title names what you are looking at, so several open sheets are easy to tell apart
 
-**Accounts**
+### Accounts
 
-- **Separate sheets**, so a handful of people can share one deployment without seeing each other's
-- **Sign in with either** your username or your email, and reveal the password if you need to check it
-- **A real lock**, not a password prompt: closes when the browser closes, after inactivity, or on demand
-- **Rate limited**, so the lock cannot be worked through with a word list
+- Separate sheets for each account
+- Sign in with your username or your email, with a button to reveal the password
+- A lock that closes when the browser does, after a spell of inactivity, or when you press it
+- Rate limiting, so passwords cannot be guessed from a word list
 
 ## Design
 
-Two surfaces, one design language: a darkroom contact print.
+The site and the extension share one look, a darkroom contact print.
 
-|  | |
+| | |
 | --- | --- |
-| **Ground** | `#050506` gutter, `#0d0d0e` frames |
-| **Print** | `#e9e5dc` cream, `#a9aaae` silver |
-| **Accent** | `#cc352c` grease pencil red |
-| **Trim** | `#c9a24a` gold, focus rings only |
-| **Type** | Oswald for structure, IBM Plex Mono for everything else |
+| Ground | `#050506` gutter, `#0d0d0e` frames |
+| Print | `#e9e5dc` cream, `#a9aaae` silver |
+| Accent | `#cc352c` grease pencil red |
+| Trim | `#c9a24a` gold, focus rings and the wordmark only |
+| Type | Oswald for headings, IBM Plex Mono for everything else |
 
-Every border is a one pixel inset hairline, never a drop shadow. Nothing has a border radius. Depth is expressed only by stepping a fixed alpha ladder, so a hover and a focus differ by a rung rather than by a new colour. Screenshots are desaturated so they read as prints, and brighten when you hover a frame, like holding a negative up to the light.
+Every border is a one pixel inset hairline, with no drop shadows and no rounded corners. Depth comes from stepping a fixed ladder of alpha values, so hover and focus differ by one step and introduce no new colour.
 
-A frame *is* the photograph, so the capture fills it and the title, folder and date sit over a gradient rather than underneath in a caption block. That is what gets a picture into the short compartments, which are 112px tall and had no room for an image and two lines of text one after the other.
+Screenshots are shown as they were captured, with nothing laid over them. Each sits in a box close to 16:10 and is cropped from the top, which keeps the page's headline in view. The number, title, folder and date go in a caption strip underneath.
 
-The grid packs densely, which lets a later small frame backfill the hole a taller earlier one left. That comes off the moment you arrange the sheet by hand: dense packing means the browser may put a frame somewhere other than where you dropped it, so what gets saved would not be what you see.
+The grid packs densely, so a later small frame can fill the gap a taller one left. Dense packing is switched off once you arrange the sheet by hand, because the browser could otherwise put a frame somewhere other than where you dropped it.
 
-**Nothing on the page is a browser default.** Checkboxes, dropdowns and scrollbars are all drawn from scratch, because each of them ships with rounded corners and its own highlight colour, and one native control is enough to make a design look like a template someone forgot to finish. The dropdown in particular is a real listbox rather than a styled `<select>`: setting `appearance: none` fixes the closed state and nothing else, since the popup list belongs to the operating system.
+Checkboxes, dropdowns and scrollbars are styled to match, since the browser defaults bring rounded corners and their own highlight colour. The dropdown on the site is a custom listbox, because `appearance: none` only restyles a `<select>` while it is closed.
 
-The mark is the same idea in one square, three compartments with the largest circled in grease pencil, which is the identical gesture to starring a bookmark. The name beside it is drawn as outlines rather than set in a typeface, so the logo carries no font dependency and the extension embeds the same paths without a font file going into its bundle.
+The mark is three compartments with the largest circled in grease pencil, the same gesture as starring a bookmark. The wordmark is drawn as outlines, so the logo needs no font file and the extension can embed the same paths.
 
-Motion follows the same metaphor. Frames develop in rather than fading, the wordmark comes up a letter at a time while its circle pencils itself, the grease pencil draws when you star something, the sheet advances like film between pages, and the lock screen is a bento lid that parts down the middle. All of it is plain CSS with no animation library, and all of it respects `prefers-reduced-motion`.
+Frames develop in, the wordmark appears a letter at a time while its circle draws itself, the pencil draws when you star something, pages advance like film, and the lock screen lid parts down the middle. It is all plain CSS and it respects `prefers-reduced-motion`.
 
 ## Stack
 
@@ -131,45 +133,55 @@ Motion follows the same metaphor. Frames develop in rather than fading, the word
 | --- | --- |
 | Website | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS v4 |
 | Data | SQLite, through Turso and libSQL |
-| Extension | Plasmo, React, TypeScript, Manifest V3, Chrome and other Chromium browsers |
+| Extension | Plasmo, React, TypeScript, Manifest V3 |
 
-The site's own pages query the database directly from server actions, with nothing in between. The extension cannot do that, so it calls a handful of API routes instead. Those routes are the only part of this project that looks like a conventional backend.
+The site's pages query the database directly from server components and server actions. The extension cannot, so it calls a few API routes.
 
-Every query is a network round trip now, so the tray page sends its four reads as a single batch. Locally that measured 404ms sequential against 149ms batched, and colocating the app with the database makes both far smaller.
+Every query is a network round trip, so the sheet sends its four reads as one batch. From a laptop, that measured 149ms against 404ms one after another. Running the app near the database makes both much smaller.
 
 ## Security model
 
-Two surfaces, two completely separate ways in. That separation is deliberate: the lock can change without the extension noticing, and a leaked extension token cannot be used to sign in.
+The site and the extension sign in by separate routes. Changing how the lock works does not affect the extension, and a leaked extension token cannot be used to sign in.
 
-**Passwords** are PBKDF2-HMAC-SHA256 at 210,000 iterations with a per user salt, stored as a self describing string so the cost can be raised later without locking out anyone who signed up before the change. PBKDF2 rather than argon2 because middleware runs on the Edge runtime, where Web Crypto is the only thing available and PBKDF2 is the only password function it offers. Verification compares over the full length without short circuiting. Signing in with an account nobody registered still runs a hash before answering, so the response time does not say which half of the guess was wrong. Minimum ten characters, and a password that is simply your username or your email address is refused.
+### Passwords
 
-**Guessing is rate limited**, counted in the database rather than in memory, because a serverless instance shares nothing with the next one and a module level counter would silently reset. Two limits apply at once: eight failures against one account in fifteen minutes, and twenty five from one address over the same window. The first stops a password list, the second stops one address spraying a single guess across many accounts. The check runs *before* the password is verified, so a refused attempt costs one indexed read rather than 200ms of PBKDF2, measured at 1ms against 140ms. Signing in successfully forgets that account's failures, and never the address's. New accounts are capped at five per address per hour.
+Passwords are hashed with PBKDF2-HMAC-SHA256 at 210,000 iterations with a per user salt. The stored string records its own parameters, so the cost can be raised later without locking out existing accounts. It is PBKDF2 and not argon2 because the hashing sticks to Web Crypto, which the Edge runtime provides and which offers no other password function. Verification compares the full length without short circuiting. A sign in for an account that does not exist still runs a hash, so response time does not reveal whether the name or the password was wrong. Passwords need at least ten characters and cannot be your username or email address.
 
-Sign in accepts an email or a username in the same field, and the limiter counts the **account** rather than the string that was typed. Counting the string would hand anyone who knows both of your names two separate allowances.
+### Rate limiting
 
-**The site** mints an HMAC signed session cookie on a correct sign in, verified in middleware on every request. It is `HttpOnly`, `SameSite=Lax`, `Secure` over HTTPS, and by default carries no expiry, which makes it a session cookie: closing the browser drops it. The signed timestamp inside enforces the idle window, and every navigation slides that window forward. Ticking **Stay signed in** gives the cookie a lifetime, and the idle window still applies on top of it.
+Failed attempts are counted in the database, because a serverless instance shares no memory with the next one. Eight failures against one account, or twenty five from one address, within fifteen minutes will block further tries. The first limit stops a password list and the second stops one address trying a guess across many accounts. The check runs before the password is verified, so a refused attempt takes about 1ms instead of 140ms. A successful sign in clears that account's count and leaves the address's. New accounts are capped at five per address per hour.
 
-It locks again in three ways:
+The limit counts the account, not the text typed, so knowing both a username and an email does not give two allowances.
 
-1. Closing the browser, unless you asked to stay signed in
-2. Sitting idle for `BENTO_LOCK_MINUTES`, enforced by the server as well as the tab
-3. Pressing **Lock**
+### Sessions and the lock
 
-**The extension** cannot answer a lock screen, so it sends a per account token as a bearer token, checked on each API route. That token is not your password. It is generated for you at signup, and regenerating it under Settings cuts off every browser holding the old one without touching the account.
+A correct sign in sets an HMAC signed session cookie, checked by middleware on every request. It is `HttpOnly`, `SameSite=Lax`, `Secure` over HTTPS, and by default has no expiry, so closing the browser drops it. A signed timestamp inside enforces the idle window, which each navigation pushes forward. Ticking **Stay signed in** gives the cookie a lifetime, and the idle window still applies.
 
-**Isolation** is enforced in SQL, not in a filter somewhere. Every read and every write carries `user_id`, and the unique index on bookmarks is `(user_id, url)` rather than `url`, so two people can both save the same page. There is a test suite whose entire job is trying to reach another account's rows through each entry point.
+It locks again when:
 
-> **What this does not do.** It protects the interfaces, not the bytes. Anyone holding `TURSO_AUTH_TOKEN` can read the whole database directly, past every account boundary in it. This is a self hosted app for a small number of people who already trust whoever runs it, and it is not multi tenant in the sense a commercial product would mean.
+1. You close the browser, unless you asked to stay signed in
+2. It sits idle for `BENTO_LOCK_MINUTES`, enforced by the server as well as the tab
+3. You press **Lock**
 
-Signup is open by default. Setting `BENTO_INVITE_CODE` makes the form ask for that code, which closes a public deployment without taking signup down.
+### The extension token
+
+The extension sends a per account bearer token, which each API route checks. The token is not your password. It is generated at signup, and regenerating it under Settings cuts off every browser holding the old one.
+
+### Isolation
+
+Every read and write in SQL carries `user_id`, and bookmarks are unique on `(user_id, url)`, so two people can both save the same page. A test suite tries to reach another account's rows through each entry point.
+
+> What this does not protect: anyone holding `TURSO_AUTH_TOKEN` can read the whole database directly, across every account. Bento is meant for a small number of people who already trust whoever runs it. It is not multi tenant in the way a commercial product would be.
+
+Signup is open by default. Setting `BENTO_INVITE_CODE` makes the form ask for that code.
 
 ## Setup
 
-Node 22.5 or newer, and a free Turso account. The tests rely on Node's type stripping, so an older one cannot run them.
+You need Node 22.18 or newer and a free Turso account. The tests run TypeScript directly through Node, which older versions cannot do.
 
 ### 1. The database
 
-Create a database at [turso.tech](https://turso.tech) and generate a read and write token for it. Pick a region close to wherever the app will run rather than close to you: your browser hits the site once per page, the site hits the database several times.
+Create a database at [turso.tech](https://turso.tech) and generate a read and write token for it. Pick a region close to where the app will run, not close to you: your browser calls the site once per page, and the site calls the database several times.
 
 ### 2. The site
 
@@ -183,15 +195,15 @@ Fill in `.env.local`:
 
 | Variable | What it is |
 | --- | --- |
-| `BENTO_SECRET` | The key session cookies are signed with. Not a password, nobody ever types it. `openssl rand -hex 32` |
+| `BENTO_SECRET` | The key session cookies are signed with. Not a password, nobody types it. `openssl rand -hex 32` |
 | `BENTO_LOCK_MINUTES` | Idle minutes before it locks itself. Defaults to 30 |
-| `BENTO_INVITE_CODE` | Optional. Set it and the signup form asks for it, compared in constant time. Leave it unset and signup is open |
+| `BENTO_INVITE_CODE` | Optional. If set, the signup form asks for it |
 | `TURSO_DATABASE_URL` | From step 1 |
 | `TURSO_AUTH_TOKEN` | From step 1 |
 
-Changing `BENTO_SECRET` later signs everybody out, since it is the key their cookies were signed with. That is intended, not a bug.
+Changing `BENTO_SECRET` later signs everybody out, since their cookies were signed with it.
 
-Create the tables, which is safe to run again at any time:
+Create the tables. This is safe to run again at any time:
 
 ```bash
 npm run db:push
@@ -203,11 +215,13 @@ Then:
 npm run dev
 ```
 
-It runs at http://localhost:3000. The first thing it shows is the lock screen, which has a **Create an account** button. Pick a username, and you land on your sheet.
+It runs at http://localhost:3000 and opens on the front page. Choose **Create an account** on the lock screen, pick a username, and you land on your sheet.
+
+Saving screenshots needs a blob store (see [Deploying](#deploying)). Without `BLOB_READ_WRITE_TOKEN`, bookmarks are saved without pictures.
 
 ### 3. The extension
 
-Only if you want to work on it. To simply use it, take the zip from [Releases](https://github.com/Abudora-0/Bento/releases/latest) and follow [Installing the extension](#installing-the-extension).
+You only need this to work on the extension. To use it, take the zip from [Releases](https://github.com/Abudora-0/Bento/releases/latest) and follow [Installing the extension](#installing-the-extension).
 
 ```bash
 cd extension
@@ -215,41 +229,39 @@ npm install
 npm run dev
 ```
 
-Load `extension/build/chrome-mv3-dev` the same way, with **Load unpacked**. `npm run build` gives the production bundle in `chrome-mv3-prod`, and `npm run package` gives the same zip that goes on a release.
+Load `extension/build/chrome-mv3-dev` with **Load unpacked**. `npm run build` puts the production bundle in `chrome-mv3-prod`, and `npm run package` makes the zip that goes on a release.
 
 ## Using it
 
-- **Capture**: click the Bento icon, pick a folder, add tags and a note, press Capture
-- **Quick capture**: `Ctrl+Shift+S`, or `Cmd+Shift+S` on macOS. Files into whichever folder the popup is set to
-- **Add by hand**: the Add button on the site, for pages the extension cannot reach. It looks up a favicon server side. No screenshot for a typed address, that would need rendering the page
-- **Star**: the grease pencil circle, in either surface
-- **Look closely**: press space, or click a frame number, to put a loupe over the capture
-- **Filter**: click a tag, pick a folder, or narrow to marked only
-- **Arrange**: switch the order to My arrangement, then drag frames about or use the size button on each one. Dragging is only offered there, because under any other order the server would sort your arrangement away on the next load
-- **Mark up a batch**: shift click frames, or press `x` on each, then use the bar that appears
-- **Lock**: the Lock button in the header, or `Ctrl+K` then Lock
-- **Pair another browser**: Settings has your extension token, and a Regenerate button for cutting an old one off
+- Capture: click the Bento icon, pick a folder, add tags and a note, press Capture
+- Quick capture: `Ctrl+Shift+S`, or `Cmd+Shift+S` on macOS. It files into the folder the popup is set to
+- Add by hand: the Add button on the site. A typed address gets no screenshot, since that would mean rendering the page on the server
+- Star: the grease pencil circle, on the site or in the popup
+- Look closely: press space, or click a frame number, to open the loupe
+- Filter: click a tag, pick a folder, or show marked frames only
+- Arrange: switch the order to My arrangement, then drag frames or use the size button on each one. Dragging is only offered there, because any other order would sort your arrangement away
+- Mark up a batch: shift click frames, or press `x` on each, then use the bar that appears
+- Lock: the Lock button in the header, or `Ctrl+K` then Lock
+- Pair another browser: copy the token from Settings. Regenerate cuts off old browsers
 
-Chrome will not let any extension screenshot its own pages, the web store, or local files. On those the popup says so rather than failing quietly.
+Chrome does not let extensions screenshot its own pages, the web store or local files. The popup says so on those pages.
 
 ### Keyboard
-
-The sheet is meant to be marked up without reaching for the mouse.
 
 | Key | What it does |
 | --- | --- |
 | `/` | Focus the search field |
-| `Ctrl+K` | Command palette: folders, tags, and actions. `Cmd+K` on macOS |
+| `Ctrl+K` | Command palette: folders, tags and actions. `Cmd+K` on macOS |
 | `Arrows` | Move the cursor across the sheet |
 | `Home` / `End` | First and last frame on the page |
-| `Space` | Loupe on the frame under the cursor, arrows then walk the roll |
+| `Space` | Loupe on the frame under the cursor, then arrows walk the roll |
 | `Enter` | Open the page in a new tab |
-| `s` | Star, or unstar |
+| `s` | Star or unstar |
 | `x` | Add the frame to the selection |
 | `Ctrl` + `Arrows` | Move the frame under the cursor, on My arrangement |
-| `Escape` | Clear the selection, close the loupe or the palette |
+| `Escape` | Clear the selection, or close the loupe or the palette |
 
-Shortcuts stand down while you are typing in a field, and while the loupe or the palette is open.
+Shortcuts are off while you are typing in a field and while the loupe or the palette is open.
 
 ## Testing
 
@@ -258,15 +270,15 @@ cd website
 npm test
 ```
 
-255 tests, using `node:test` with Node's type stripping, so there is no test framework and no extra dependency. They cover password hashing and verification, account creation and sign in, username rules, the rate limiter, the session token and the lock middleware, URL normalisation, the SSRF guard, paging maths, query building, the mirrored type check, the merge and screenshot replacement rules, the layout cycles, the ordering a hand made arrangement saves, and every API route end to end. One suite exists purely to attempt cross account access through every entry point and confirm each one refuses.
+There are 259 tests, written with `node:test`, so there is no test framework to install. They cover password hashing, accounts and username rules, the rate limiter, session tokens and the lock middleware, URL normalisation, the SSRF guard, paging, query building, the mirrored types, merge and screenshot replacement rules, the layouts, saved arrangements, and every API route end to end. One suite only attempts cross account access and checks that each attempt is refused.
 
-The database tests run against real in-memory libSQL rather than a mock, because what is worth checking is what only the engine knows: that `json_each` finds a tag, that the unique index on url makes a recapture merge, that deleting a folder unfiles its bookmarks. A mock would agree with whatever the code believed.
+The database tests run against real in-memory libSQL, not a mock. They check behaviour that lives in the database, such as `json_each` finding a tag, the unique index merging a recapture, and a deleted folder leaving its bookmarks unfiled.
 
-What is **not** covered: the React components, the sign in and sign up server actions, and the extension. The interface was walked by hand instead. The database layer underneath the bulk actions does have cross account tests, because that is where getting it wrong would actually matter.
+The React components, the sign in and sign up server actions and the extension have no automated tests. Those were checked by hand in a browser. The database layer under the bulk actions does have cross account tests.
 
 ## Scripts
 
-**Website**
+### Website
 
 ```bash
 npm run dev         # development server
@@ -279,20 +291,20 @@ npm run typecheck   # tsc --noEmit
 npm run lint
 ```
 
-Two more write assets that are committed, so they exist to be re-run rather than to be run once:
+Two more scripts write files that are committed to the repository:
 
 ```bash
 node scripts/capture-sheet.mjs
 node --env-file-if-exists=.env.local scripts/capture-docs.mjs http://localhost:3100
 ```
 
-The first captures the pictures the landing page and the lock screen print. The second takes the screenshots in this readme, which is why it needs the database: two of them are of pages behind the lock, and it mints a session with the app's own signing rather than putting a password in a script.
+The first captures the pictures printed on the landing page and the lock screen. The second takes the screenshots in this readme. It needs the database because two of them are behind the lock, and it signs its own session so no password has to go in a script.
 
-It photographs whichever database is configured and whichever account came first in it, so point it at a throwaway one unless you actually want your own bookmarks in the readme.
+It photographs the first account in whichever database is configured, so point it at a throwaway one unless you want your own bookmarks in the readme.
 
-Both need a Chromium on the machine, found automatically or pointed at with `EDGE_PATH`. The readme shots run against a production build rather than the dev server, because the dev overlay badge otherwise sits in the corner of every one.
+Both need a Chromium on the machine, found automatically or set with `EDGE_PATH`. Take the readme screenshots against a production build, or the dev server's badge will show in the corner.
 
-**Extension**
+### Extension
 
 ```bash
 npm run dev         # development build with hot reload
@@ -303,13 +315,15 @@ npm run store-assets # regenerate the store listing artwork
 npm run typecheck
 ```
 
-`extension/STORE-LISTING.md` has the listing copy, the artwork sizes and the permission rationale written out, so submitting is filling in a form rather than inventing answers on the day.
+`extension/STORE-LISTING.md` has the store listing copy, artwork sizes and permission explanations ready to paste.
 
-The toolbar icon is generated rather than committed as an opaque binary. `scripts/make-icon.mjs` draws it with plain arithmetic and writes the PNG itself, zlib deflate and CRC32 by hand, so a change to the mark is a readable diff.
+The toolbar icon is generated by `scripts/make-icon.mjs`, which writes the PNG itself, so a change to the mark shows up as a readable diff.
 
-**Migrations are written by hand when they have to be.** `db:push` is `CREATE IF NOT EXISTS`, which means it can add a table and can never alter one, so adding a column to a database that already has rows needs either `db:reset`, which throws the rows away, or a script. `website/scripts/migrate-add-username.mjs` is the worked example: it adds the column nullable, because SQLite cannot add a `NOT NULL` column to a populated table without a default and a shared default would collide with the unique index, then backfills it, then creates the index. It is safe to run twice.
+### Migrations
 
-`website/scripts/migrate-add-layout.mjs` is the other one, adding the two columns a hand made arrangement needs. Run it once against a database that predates them:
+`db:push` runs `CREATE IF NOT EXISTS`, so it can add a table but never change one. Adding a column to a database that has rows needs either `db:reset`, which throws the rows away, or a script. `website/scripts/migrate-add-username.mjs` is a worked example. It adds the column as nullable (SQLite cannot add a `NOT NULL` column to a populated table without a default, and a shared default would break the unique index), fills it in, then creates the index. It is safe to run twice.
+
+`website/scripts/migrate-add-layout.mjs` adds the two columns that saved arrangements need. Run it once against a database that predates them:
 
 ```bash
 cd website && node --env-file-if-exists=.env.local scripts/migrate-add-layout.mjs
@@ -317,34 +331,36 @@ cd website && node --env-file-if-exists=.env.local scripts/migrate-add-layout.mj
 
 ## Deploying
 
-It runs on Vercel's free tier. Nothing is written to disk, so there is no volume to attach and nothing to keep alive.
+It runs on Vercel's free tier. Nothing is written to disk, so there is no volume to attach.
 
-1. Import the repository on Vercel and set **Root Directory** to `website`. It is a monorepo, and skipping this is the one mistake that fails confusingly.
-2. Under Storage, create a **Blob** store and connect it to the project. Vercel injects `BLOB_READ_WRITE_TOKEN` for you.
-3. Set `BENTO_SECRET`, `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as environment variables. Add `BENTO_INVITE_CODE` if you would rather signup were not open to whoever finds the url.
-4. Under Settings, Functions, set the region to match wherever your Turso database lives. This is worth doing: the app queries the database far more often than your browser queries the app, so the hop that matters is the one between them.
+1. Import the repository on Vercel and set **Root Directory** to `website`. This is a monorepo, and skipping the step fails in a confusing way.
+2. Under Storage, create a **Blob** store and connect it to the project. Vercel sets `BLOB_READ_WRITE_TOKEN` for you.
+3. Set `BENTO_SECRET`, `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as environment variables. Add `BENTO_INVITE_CODE` if signup should not be open to anyone who finds the URL.
+4. Under Settings, Functions, set the region to match your Turso database. The app queries the database far more often than your browser queries the app.
 5. Run `npm run db:push` once against the production database, if you have not already.
-6. Sign up on the deployed site, open Settings, and point the extension popup at the url with the token it shows you.
+6. Sign up on the deployed site, open Settings, and point the extension popup at the URL with the token shown there.
 
-Fonts are self hosted from Fontsource rather than fetched by `next/font/google`, so the build makes no network calls for them.
+Fonts are self hosted from Fontsource, so the build does not fetch them over the network.
 
 ### Somewhere other than Vercel
 
-Nothing here is Vercel specific except Blob. Any host that runs Next will do, and swapping `lib/blob.ts` for Cloudflare R2 or S3 is a small, self contained change: it is two functions, one that stores a file and one that deletes it.
+Only Blob is specific to Vercel. Any host that runs Next.js will do, and moving storage to Cloudflare R2 or S3 means rewriting `lib/blob.ts`, which has one function to store a file and one to delete it.
 
 ## Privacy
 
-Bento has no servers of its own. Every deployment belongs to whoever set it up, and the extension only ever talks to the address you type into it.
+Bento has no central server. Every deployment belongs to whoever set it up, and the extension only talks to the address you type into it.
 
-**The extension** stores two things in `chrome.storage.local`: the site address you paired it with, and your extension token. Neither leaves your browser except in requests to that address. It reads the current tab's title, url, favicon and a screenshot **only when you press Capture or the keyboard shortcut**, never in the background, and sends them to your Bento and nowhere else. Its permissions are `activeTab`, `tabs` and `storage`, and it requests no host permissions at all.
+The extension keeps your site address, your token and the last folder you picked in `chrome.storage.local`. It reads the current tab's title, URL and favicon and takes its screenshot when you open the popup or press the shortcut, never otherwise. From the popup, nothing about the page is sent until you press Capture. The shortcut sends it straight away. Either way it goes to your Bento and nowhere else.
 
-**The site** stores your email, a username, a PBKDF2 hash of your password, and your bookmarks. Screenshots go to whichever blob store the deployment is configured with. Nothing is sent to any third party, there is no analytics, and there are no cookies beyond the one signed session cookie the lock needs.
+Its permissions are `activeTab`, `scripting`, `tabs` and `storage`. `scripting` is used to scroll the page to the top for the screenshot and back again. It asks for no host permissions.
 
-**Favicons are fetched by the server**, not your browser, when you add a bookmark by hand. That request goes to the site you bookmarked. It is guarded against pointing at private network addresses, see `lib/ssrf-guard.ts`.
+The site stores your email, username, a PBKDF2 hash of your password, and your bookmarks. For rate limiting it also records recent failed sign ins and signups against the address they came from. Screenshots go to the blob store the deployment is configured with. There is no analytics, and the only cookie is the session cookie the lock needs.
 
-**The share image backfill** is the same shape, and opt in. If you ask it to, the server visits each bookmark you have no picture for and reads the `og:image` the page offers. It stores that image's address, not the image, so your browser loads it from wherever it lives when you look at the sheet. That means the sites you bookmarked can see a request when you view your own sheet, which is already true of favicons. Nothing is sent to any third party that you did not bookmark yourself.
+When you add a bookmark by hand, the server (not your browser) fetches the favicon from that site. The request is blocked from reaching private network addresses, see `lib/ssrf-guard.ts`.
 
-If you use someone else's deployment, all of the above is true of them rather than of this project, and they can read the database. Run your own if that matters to you.
+The optional picture backfill works the same way. The server visits each bookmark that has no picture and reads the page's `og:image`. It stores the image's address, not the image, so your browser loads it from that site when you view your sheet, and that site can see the request.
+
+If you use someone else's deployment, all of this applies to them, and they can read the database. Run your own if that matters to you.
 
 ## Licence
 

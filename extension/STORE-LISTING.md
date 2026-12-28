@@ -53,7 +53,7 @@ This extension is half of it. The other half is the Bento site, which you host y
 
 What it does
 
-- Capture the current tab in one click: title, address, icon and a screenshot of the visible page
+- Capture the current tab in one click: title, address, icon and a screenshot of the top of the page
 - Quick capture on Ctrl+Shift+S, or Command+Shift+S, without opening the popup
 - Choose a folder before saving, remembered between captures
 - Star a capture straight from the popup
@@ -67,7 +67,7 @@ Setting it up
 
 Permissions
 
-activeTab, tabs and storage, and no host permissions at all. It reads the tab only when you press capture, never in the background.
+activeTab, scripting, tabs and storage, and no host permissions. It reads the tab only when you open the popup or press the shortcut, and sends nothing until you capture.
 
 Open source under the MIT licence at github.com/Abudora-0/Bento
 ```
@@ -97,7 +97,8 @@ English (United States)
 
 Reviewers ask about permissions, and these are worth being able to explain in a sentence each.
 
-- **`activeTab`** reads the title, address and icon of the tab you are on, and only in response to you pressing capture or the shortcut.
+- **`activeTab`** reads and screenshots the tab you are on, only after you open the popup or press the shortcut.
+- **`scripting`** scrolls that tab to the top for the screenshot and then back to where you were. It injects nothing else.
 - **`tabs`** finds which tab is active, and is what the keyboard shortcut needs since it fires with no popup open.
 - **`storage`** keeps two values in `chrome.storage.local`: the site address and the token. Nothing else, and neither is sent anywhere except to that address.
 - **No host permissions.** Requests to your Bento work because its API answers with CORS headers, so the browser allows them without the extension asking for access to every site. This is the reason not to add `<all_urls>` later without thinking hard about it: it would widen the listing's permission warning from nothing to everything.
@@ -105,7 +106,7 @@ Reviewers ask about permissions, and these are worth being able to explain in a 
 ## What review usually asks
 
 - **What the extension is for**, when it needs a server the store cannot see. The short description leads with "your own self hosted Bento" for exactly this reason.
-- **Why it takes screenshots.** Only of the visible area, only of the tab you are on, only when you press the button, and it goes to your own deployment.
+- **Why it takes screenshots.** Only of the top of the tab you are on, taken when you open the popup or press the shortcut, and sent only to your own deployment when you capture.
 
 ## After it is live
 
